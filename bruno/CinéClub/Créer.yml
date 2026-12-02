@@ -1,0 +1,26 @@
+info:
+  name: Créer
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/films"
+  body:
+    type: json
+    data: |-
+      {
+        "titre": "Prasite",
+        "synopsis": "Une famille pauvre infiltre une famille riche.",
+        "annee": 2019,
+        "duree": 132,
+        "genres": [5]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

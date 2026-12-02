@@ -1,0 +1,29 @@
+info:
+  name: Textes bannis - sans jeton (401)
+  type: http
+  seq: 14
+
+http:
+  method: GET
+  url: "{{baseUrl}}/textes-bannis"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("401 ERR_INVALID_NETWORK_TOKEN", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(res.getBody().erreurs[0].code).to.equal("ERR_INVALID_NETWORK_TOKEN");
+          expect(res.getHeader("www-authenticate")).to.equal("Bearer");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

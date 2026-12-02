@@ -1,0 +1,35 @@
+info:
+  name: Chercher - mode inconnu (422)
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/recherches"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "texte": "bonjour",
+        "mode": "Exact"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("422 ERR_UNKNOWN_MODE", function () {
+          expect(res.getStatus()).to.equal(422);
+          expect(res.getBody().erreurs[0].code).to.equal("ERR_UNKNOWN_MODE");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

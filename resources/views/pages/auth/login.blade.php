@@ -49,6 +49,14 @@
                 </flux:button>
             </div>
         </form>
+        <flux:separator text="ou" />
+
+        {{-- Pas de wire:navigate ici : on quitte le site pour aller chez GitHub --}}
+        <flux:button :href="route('github.redirect')" class="w-full">
+            Continuer avec GitHub
+        </flux:button>
+
+        <flux:error name="github" />
 
     </div>
 </x-layouts::auth>

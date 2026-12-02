@@ -1,0 +1,25 @@
+info:
+  name: Mes marque-pages
+  type: http
+  seq: 15
+
+http:
+  method: GET
+  url: "{{baseUrl}}/moi/marque-pages"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200 et liste", function () { expect(res.getStatus()).to.equal(200); expect(res.getBody()).to.have.all.keys("lot","taille","total","elements"); });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

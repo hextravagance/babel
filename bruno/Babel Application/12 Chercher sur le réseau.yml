@@ -1,0 +1,33 @@
+info:
+  name: Chercher sur le réseau
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{baseUrl}}/recherches-reseau"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "identifiant": "{{$guid}}",
+        "texte": "bonjour",
+        "mode": "exact"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("202 et canal", function () { expect(res.getStatus()).to.equal(202); expect(res.getBody().canal).to.match(/^recherche-reseau\./); }); bru.setEnvVar("rechercheReseau", res.getBody().identifiant);
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,34 @@
+info:
+  name: Créer un lien court
+  type: http
+  seq: 19
+
+http:
+  method: POST
+  url: "{{baseUrl}}/liens-courts"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "cible": {
+          "type": "collection",
+          "id": "{{collectionId}}"
+        }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("201", function () { expect(res.getStatus()).to.equal(201); expect(res.getBody().slug).to.match(/^[A-Za-z0-9_-]{4,32}$/); }); bru.setEnvVar("slug", res.getBody().slug);
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

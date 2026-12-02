@@ -1,0 +1,33 @@
+info:
+  name: Créer une annotation
+  type: http
+  seq: 18
+
+http:
+  method: POST
+  url: "{{baseUrl}}/moi/annotations"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "adresse": "{{adresse}}",
+        "contenu": "Une note.",
+        "est_publique": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("201", function () { expect(res.getStatus()).to.equal(201); expect(res.getBody().est_a_moi).to.equal(true); }); bru.setEnvVar("annotationId", res.getBody().id);
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

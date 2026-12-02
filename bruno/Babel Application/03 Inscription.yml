@@ -1,0 +1,34 @@
+info:
+  name: Inscription
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/inscription"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "pseudo": "borges",
+        "email": "borges@example.test",
+        "mot_de_passe": "motdepasse1"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("201 ou 409 (déjà inscrit)", function () { expect([201, 409]).to.include(res.getStatus()); });
+        if (res.getStatus() === 201) { bru.setEnvVar("jeton", res.getBody().jeton); }
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,28 @@
+info:
+  name: Page - inexistante (404)
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/pages/0-w1-s1-v33:1"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("404 avec seulement ERR_OUT_OF_BOUNDS", function () {
+          expect(res.getStatus()).to.equal(404);
+          expect(res.getBody().erreurs.every(e => e.code === "ERR_OUT_OF_BOUNDS")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

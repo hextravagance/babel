@@ -1,0 +1,32 @@
+info:
+  name: Garder un marque-page
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{baseUrl}}/moi/marque-pages"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "adresse": "{{adresse}}",
+        "titre": "Mon marque-page"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("201 ou 409 (déjà gardée)", function () { expect([201, 409]).to.include(res.getStatus()); }); if (res.getStatus() === 201) { bru.setEnvVar("marquePageId", res.getBody().id); }
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,29 @@
+info:
+  name: Une collection
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: "{{baseUrl}}/collections/1"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200 avec pages, ou 404 ERR_NOT_FOUND", function () {
+          expect([200, 404]).to.include(res.getStatus());
+          if (res.getStatus() === 200) { expect(res.getBody().id).to.be.a("string"); expect(res.getBody().pages).to.be.an("array"); }
+          else { expect(res.getBody().erreurs[0].code).to.equal("ERR_NOT_FOUND"); }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

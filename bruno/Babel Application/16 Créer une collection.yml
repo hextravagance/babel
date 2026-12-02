@@ -1,0 +1,33 @@
+info:
+  name: Créer une collection
+  type: http
+  seq: 16
+
+http:
+  method: POST
+  url: "{{baseUrl}}/moi/collections"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "nom": "Ma collection",
+        "description": "Pour tester",
+        "est_publique": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("201", function () { expect(res.getStatus()).to.equal(201); expect(res.getBody().pages).to.eql([]); }); bru.setEnvVar("collectionId", res.getBody().id);
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

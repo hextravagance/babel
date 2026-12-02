@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Identité de la bibliothèque (GET /api/v1/identite)
+    |--------------------------------------------------------------------------
+    |
+    | L'identifiant est remis par la plateforme : il ne change jamais, contrairement
+    | à l'URL. Il respecte ^[a-z0-9][a-z0-9-]{1,31}$.
+    |
+    */
+
+    'identifiant' => env('BABEL_IDENTIFIANT', 'cineclub'),
+    'nom' => env('BABEL_NOM', 'La bibliothèque du CinéClub'),
+    'description' => env('BABEL_DESCRIPTION', ''),
+    'application_web' => env('BABEL_APPLICATION_WEB'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Jeton réseau
+    |--------------------------------------------------------------------------
+    |
+    | Le même pour toutes les bibliothèques, remis par la plateforme. Il ouvre
+    | GET /api/v1/textes-bannis et rien d'autre. Il vit ici, dans .env : jamais
+    | en base, jamais dans un journal. Vide, la route reste fermée à tout le monde.
+    |
+    */
+
+    'jeton_reseau' => env('BABEL_JETON_RESEAU'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Contrat d'API et limite de débit
+    |--------------------------------------------------------------------------
+    |
+    | Le contrat impose d'accepter au moins 60 requêtes par minute et par IP
+    | sur la porte réseau.
+    |
+    */
+
+    'contrat' => '1.1.0',
+
+    /*
+    | Porte application : inscriptions (A8), durée maximale d'un lien court créé sans compte,
+    | et paramètres du serveur temps réel (Reverb) ; null = pas de temps réel, l'application web
+    | interroge GET /app/recherches-reseau/{identifiant}.
+    */
+    'inscriptions_ouvertes' => (bool) env('BABEL_INSCRIPTIONS_OUVERTES', true),
+    'duree_lien_visiteur_jours' => (int) env('BABEL_DUREE_LIEN_VISITEUR_JOURS', 30),
+    'temps_reel' => env('REVERB_APP_KEY') ? [
+        'protocole' => 'pusher',
+        'cle' => env('REVERB_APP_KEY'),
+        'hote' => env('REVERB_HOST', 'localhost'),
+        'port' => (int) env('REVERB_PORT', 8080),
+        'tls' => env('REVERB_SCHEME', 'http') === 'https',
+    ] : null,
+    'quota_par_minute' => (int) env('BABEL_QUOTA_PAR_MINUTE', 120),
+
+];

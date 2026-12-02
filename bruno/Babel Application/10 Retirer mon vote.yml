@@ -1,0 +1,25 @@
+info:
+  name: Retirer mon vote
+  type: http
+  seq: 10
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/pages/{{adresse}}/vote"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200 et mon_vote null", function () { expect(res.getStatus()).to.equal(200); expect(res.getBody().mon_vote).to.equal(null); });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

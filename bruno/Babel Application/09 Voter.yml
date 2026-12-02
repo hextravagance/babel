@@ -1,0 +1,31 @@
+info:
+  name: Voter
+  type: http
+  seq: 9
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/pages/{{adresse}}/vote"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "valeur": 1
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200 et mon_vote", function () { expect(res.getStatus()).to.equal(200); expect(res.getBody().mon_vote).to.equal(1); });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

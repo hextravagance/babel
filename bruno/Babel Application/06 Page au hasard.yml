@@ -1,0 +1,25 @@
+info:
+  name: Page au hasard
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/hasard"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200 et adresse", function () { expect(res.getStatus()).to.equal(200); }); bru.setEnvVar("adresse", res.getBody().adresse);
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,28 @@
+info:
+  name: Collections - taille refusée (422)
+  type: http
+  seq: 10
+
+http:
+  method: GET
+  url: "{{baseUrl}}/collections?taille=99"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("422 ERR_INVALID_PARAMETER sur taille", function () {
+          expect(res.getStatus()).to.equal(422);
+          expect(res.getBody().erreurs[0]).to.include({ code: "ERR_INVALID_PARAMETER", champ: "taille" });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

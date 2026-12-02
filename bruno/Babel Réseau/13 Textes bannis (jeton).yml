@@ -1,0 +1,31 @@
+info:
+  name: Textes bannis (jeton)
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: "{{baseUrl}}/textes-bannis"
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{jetonReseau}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200, no-store", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getHeader("cache-control")).to.contain("no-store");
+          expect(res.getBody().elements).to.be.an("array");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

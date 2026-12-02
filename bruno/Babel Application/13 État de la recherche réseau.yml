@@ -1,0 +1,25 @@
+info:
+  name: État de la recherche réseau
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: "{{baseUrl}}/recherches-reseau/{{rechercheReseau}}"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200 et état", function () { expect(res.getStatus()).to.equal(200); expect(res.getBody().etat).to.be.oneOf(["en_cours","terminee"]); });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

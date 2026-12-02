@@ -1,0 +1,35 @@
+info:
+  name: Signaler une collection
+  type: http
+  seq: 21
+
+http:
+  method: POST
+  url: "{{baseUrl}}/signalements"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "cible": {
+          "type": "collection",
+          "id": "{{collectionId}}"
+        },
+        "motif": "Test de signalement."
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("201 ou 200", function () { expect([200, 201]).to.include(res.getStatus()); expect(res.getBody().statut).to.equal("en_attente"); });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

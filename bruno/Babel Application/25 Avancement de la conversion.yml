@@ -1,0 +1,25 @@
+info:
+  name: Avancement de la conversion
+  type: http
+  seq: 25
+
+http:
+  method: GET
+  url: "{{baseUrl}}/moi/import"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200", function () { expect(res.getStatus()).to.equal(200); expect(res.getBody()).to.have.all.keys("a_convertir","derniere_tentative_le"); });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

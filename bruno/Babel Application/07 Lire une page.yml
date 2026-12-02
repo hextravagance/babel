@@ -1,0 +1,25 @@
+info:
+  name: Lire une page
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{baseUrl}}/pages/{{adresse}}"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200, 3200 caractères, contexte", function () { expect(res.getStatus()).to.equal(200); expect(res.getBody().texte).to.have.length(3200); expect(res.getBody().annotations).to.be.an("array"); });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

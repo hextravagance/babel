@@ -1,0 +1,31 @@
+info:
+  name: Ranger une page
+  type: http
+  seq: 17
+
+http:
+  method: POST
+  url: "{{baseUrl}}/moi/collections/{{collectionId}}/pages"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "adresse": "{{adresse}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200 et page ajoutée", function () { expect(res.getStatus()).to.equal(200); expect(res.getBody().nombre_pages).to.be.above(0); });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

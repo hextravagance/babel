@@ -1,0 +1,32 @@
+info:
+  name: Chercher
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{baseUrl}}/recherches"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "texte": "Où est passé l'été ?",
+        "mode": "exact"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200 et texte normalisé", function () { expect(res.getStatus()).to.equal(200); expect(res.getBody().texte_normalise).to.equal("ou est passe l ete"); });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

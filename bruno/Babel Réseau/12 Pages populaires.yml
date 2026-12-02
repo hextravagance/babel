@@ -1,0 +1,28 @@
+info:
+  name: Pages populaires
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: "{{baseUrl}}/pages-populaires?taille=10"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("200 et elements", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().elements).to.be.an("array");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 2000
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

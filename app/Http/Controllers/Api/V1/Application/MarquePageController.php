@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Application;
+
+use App\Exceptions\ErreurApi;
+use App\Http\Controllers\Api\V1\Reseau\Pagination;
+use App\Models\MarquePage;
+use App\Support\Babel\Adresses;
+use App\Support\Babel\Entree;
+use App\Support\Babel\Presentation;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class MarquePageController
+{
+    public function __construct(private readonly Adresses $adresses) {}
+
+    /** M3 : du plus récent au plus ancien, filtrable par bibliothèque ou par livre. */
+    public function index(Request $request): JsonResponse
+    {
+        $requete = MarquePage::query()->where('user_id', $request->user()->id)->orderByDesc('created_at')->orderByDesc('id');
+
+        $bibliotheque = $request->query('bibliotheque');
+        if ($bibliotheque !== null && $bibliotheque !== '') {
+            if (! is_string($bibliotheque) || preg_match('/^[a-z0-9][a-z0-9-]{1,31}$/', $bibliotheque) !== 1) {
+                throw ErreurApi::parametreInvalide('bibliotheque', "L'identifiant de bibliothèque est mal écrit.");
+            }
+            $requete->where('bibliotheque', $bibliotheque);
+        }
+
+        $livre = $request->query('livre');
+        if ($livre !== null && $livre !== '') {
+            if (! is_string($livre) || str_contains($livre, ':') || preg_match('/^[0-9a-z-]+$/', $livre) !== 1) {
+                throw ErreurApi::parametreInvalide('livre', "Le livre doit être une adresse sans ':<page>'.");
+            }
+            $requete->where('adresse', 'like', $livre.':%');
+        }
+
+        return response()->json(Pagination::liste($requete, $request, fn (MarquePage $m) => Presentation::marquePage($m)));
+    }
+
+    /** M2, M13 : une page ne se garde qu'une fois par membre. */
+    public function store(Request $request): JsonResponse
+    {
+        $d = Entree::valider($request, [
+            'adresse' => ['required', 'string'],
+            'bibliotheque' => ['sometimes', 'nullable', 'string'],
+            'titre' => ['sometimes', 'nullable', 'string', 'max:100'],
+        ]);
+
+        $this->adresses->validerPage($d['adresse']);
+        $bibliotheque = $this->adresses->bibliotheque($d['bibliotheque'] ?? null);
+
+        $existe = MarquePage::query()->where('user_id', $request->user()->id)
+            ->where('bibliotheque', $bibliotheque)->where('adresse', $d['adresse'])->exists();
+        if ($existe) {
+            throw ErreurApi::une(409, 'ERR_ALREADY_EXISTS', 'adresse', 'Cette page est déjà dans vos marque-pages.');
+        }
+
+        $marque = MarquePage::create([
+            'user_id' => $request->user()->id,
+            'bibliotheque' => $bibliotheque,
+            'adresse' => $d['adresse'],
+            'titre' => $d['titre'] ?? null,
+        ])->refresh();
+
+        return response()->json(Presentation::marquePage($marque), 201);
+    }
+
+    public function update(Request $request, string $id): JsonResponse
+    {
+        $marque = $this->trouver($request, $id);
+        $d = Entree::valider($request, ['titre' => ['present', 'nullable', 'string', 'max:100']]);
+
+        $marque->update(['titre' => $d['titre']]);
+
+        return response()->json(Presentation::marquePage($marque->refresh()));
+    }
+
+    public function destroy(Request $request, string $id)
+    {
+        $this->trouver($request, $id)->delete();
+
+        return response()->noContent();
+    }
+
+    private function trouver(Request $request, string $id): MarquePage
+    {
+        $marque = ctype_digit($id) ? MarquePage::query()->where('user_id', $request->user()->id)->find($id) : null;
+
+        return $marque ?? throw ErreurApi::introuvable('id');
+    }
+}

@@ -1,0 +1,16 @@
+name: local
+variables:
+  - name: baseUrl
+    value: http://localhost:8000/api/v1/app
+  - name: jeton
+    value: ""
+  - name: adresse
+    value: 0-w1-s1-v1:1
+  - name: collectionId
+    value: ""
+  - name: marquePageId
+    value: ""
+  - name: annotationId
+    value: ""
+  - name: slug
+    value: ""
