@@ -45,6 +45,21 @@ return [
     'contrat' => '1.1.0',
 
     /*
+    |--------------------------------------------------------------------------
+    | Annuaire du réseau
+    |--------------------------------------------------------------------------
+    |
+    | Le carnet d'adresses des bibliothèques : la nôtre s'y annonce au démarrage puis toutes les
+    | 5 minutes (php artisan babel:annoncer), et y trouve l'adresse des autres. Le secret d'annonce
+    | ne sert qu'auprès de l'annuaire, jamais entre bibliothèques : il vit dans .env, jamais dans git.
+    | url_publique est l'adresse de ce serveur vue d'internet (ngrok), sans /api/v1 ni barre finale.
+    |
+    */
+    'annuaire' => env('BABEL_ANNUAIRE'),
+    'secret_annonce' => env('BABEL_SECRET_ANNONCE'),
+    'url_publique' => env('BABEL_URL_PUBLIQUE', env('APP_URL')),
+
+    /*
     | Porte application : inscriptions (A8), durée maximale d'un lien court créé sans compte,
     | et paramètres du serveur temps réel (Reverb) ; null = pas de temps réel, l'application web
     | interroge GET /app/recherches-reseau/{identifiant}.

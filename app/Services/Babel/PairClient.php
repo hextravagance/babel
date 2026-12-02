@@ -65,7 +65,9 @@ final class PairClient
 
     private function requete(Bibliotheque $pair): \Illuminate\Http\Client\PendingRequest
     {
-        return Http::timeout(self::DELAI_SECONDES)->acceptJson();
+        // Les pairs sont souvent derrière ngrok gratuit : sans cet en-tête, sa page d'avertissement HTML
+        // remplace la réponse JSON.
+        return Http::timeout(self::DELAI_SECONDES)->acceptJson()->withHeaders(['ngrok-skip-browser-warning' => '1']);
     }
 
     /** @param callable(): Response $appel */

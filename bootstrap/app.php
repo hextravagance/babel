@@ -37,6 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Les requêtes d'API venues de notre front reçoivent la session du site (cookie), les autres restent sans état
         $middleware->statefulApi();
 
+        // Derrière ngrok, l'adresse vue par Laravel est celle du tunnel : on fait confiance aux en-têtes
+        // X-Forwarded-* pour que la limite de débit s'applique par appelant (A10) et non pour tout le monde.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'jeton.reseau' => \App\Http\Middleware\JetonReseau::class,
         ]);
