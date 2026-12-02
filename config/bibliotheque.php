@@ -14,8 +14,8 @@ return [
     |
     */
 
-    'identifiant' => env('BABEL_IDENTIFIANT', 'cineclub'),
-    'nom' => env('BABEL_NOM', 'La bibliothèque du CinéClub'),
+    'identifiant' => env('BABEL_IDENTIFIANT', 'nico-babel'),
+    'nom' => env('BABEL_NOM', 'La Bibliothèque de Nicolas'),
     'description' => env('BABEL_DESCRIPTION', ''),
     'application_web' => env('BABEL_APPLICATION_WEB'),
 

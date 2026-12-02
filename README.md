@@ -1,0 +1,126 @@
+# La Bibliothèque de Nicolas (`nico-babel`)
+
+Une bibliothèque du réseau **Babel** (R5.06, BUT MMI Béziers) : un serveur Laravel qui donne accès à
+toutes les pages possibles de 3 200 caractères grâce au moteur
+[`but-mmi-beziers/babel-moteur`](https://github.com/BUT-MMI-Beziers/moteur-bibliotheque-babel),
+et qui respecte le **contrat d'API commun** ([`openapi.yaml`](openapi.yaml), version 1.1.0).
+
+Le serveur ouvre deux portes JSON :
+
+| Porte | Préfixe | Pour qui | Routes |
+| --- | --- | --- | --- |
+| Réseau | `/api/v1` | les autres bibliothèques, l'annuaire, le testeur de conformité | 8 |
+| Application | `/api/v1/app` | l'application web du membre (comptes, lecture, recherche, collections…) | 47 |
+
+## Prérequis
+
+- PHP 8.3 ou plus, avec les extensions **gmp** (le moteur en a besoin), **intl**, **mbstring**, **pdo_sqlite**
+- Composer 2
+- Node.js 22 ou plus (pour les pages du site : connexion, tableau de bord)
+- Pour rejoindre le réseau : [ngrok](https://ngrok.com) (ou toute adresse publique en HTTPS)
+
+Vérifier gmp : `php -m` doit lister `gmp`. Sous Windows (Laragon, XAMPP), retirer le `;` devant
+`extension=gmp` dans `php.ini` ; sous Ubuntu ou WSL, `sudo apt install php8.3-gmp`.
+
+## Installation
+
+```bash
+git clone https://github.com/hextravagance/babel.git
+cd babel
+
+composer setup            # composer install, .env, APP_KEY, migrations, npm install et build
+php artisan babel:cle     # tire la clé de la bibliothèque (BABEL_KEY) dans .env
+php artisan migrate --seed
+php artisan babel:verifier
+```
+
+`babel:verifier` doit finir par **« Tout est prêt »**.
+
+> **La clé de la bibliothèque (`BABEL_KEY`) fixe le rangement de toutes les pages.** Ne la changez
+> jamais une fois des adresses partagées, ne la committez jamais, et sauvegardez-la. Pour réinstaller
+> la même bibliothèque, recopiez l'ancienne ligne `BABEL_KEY=…` dans `.env` au lieu de lancer
+> `babel:cle`. Seule l'empreinte de la clé se publie (`GET /api/v1/identite`).
+
+Le seeder crée un compte d'administration (`admin@cineclub.test`, mot de passe `password`), cinq
+membres de test et une collection publique (le testeur de conformité en exige au moins une).
+
+## Configuration (`.env`)
+
+| Variable | Rôle |
+| --- | --- |
+| `BABEL_KEY` | Clé de la bibliothèque, créée par `php artisan babel:cle`. Secrète. |
+| `BABEL_IDENTIFIANT`, `BABEL_NOM`, `BABEL_DESCRIPTION` | Identité publiée par `GET /api/v1/identite`. L'identifiant est celui donné par l'annuaire. |
+| `BABEL_APPLICATION_WEB` | Adresse publique de l'application web, ou vide. |
+| `BABEL_JETON_RESEAU` | Jeton commun aux bibliothèques, qui ouvre `GET /api/v1/textes-bannis`. Vide : la route reste fermée. |
+| `BABEL_ANNUAIRE` | Adresse de l'annuaire du réseau. |
+| `BABEL_SECRET_ANNONCE` | Secret d'annonce donné par l'annuaire (affiché une seule fois). Secret. |
+| `BABEL_URL_PUBLIQUE` | Adresse publique de ce serveur (ngrok), sans `/api/v1` ni barre finale. À défaut, `APP_URL`. |
+| `BABEL_CA_BUNDLE` | Facultatif. Fichier de certificats racine pour les appels HTTPS sortants, quand PHP n'en a pas (Windows : « cURL error 60 »). |
+| `BABEL_INSCRIPTIONS_OUVERTES` | `false` ferme les inscriptions (403 `ERR_REGISTRATION_CLOSED`). |
+| `BABEL_DUREE_LIEN_VISITEUR_JOURS` | Durée maximale d'un lien court créé sans compte. |
+| `BABEL_QUOTA_PAR_MINUTE` | Requêtes acceptées par minute et par appelant (au moins 60 selon le contrat). |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` | Connexion « Continuer avec GitHub » (facultative). |
+| `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS` | Front qui réutilise la session du site (tuto OAuth). |
+
+Les secrets ne vont que dans `.env`, qui est ignoré par git.
+
+## Lancer la bibliothèque
+
+```bash
+php artisan serve                 # le serveur, sur http://localhost:8000
+ngrok http 127.0.0.1:8000         # l'adresse publique (à mettre dans BABEL_URL_PUBLIQUE)
+php artisan babel:annoncer        # s'annoncer à l'annuaire et relire la liste des pairs
+php artisan schedule:work         # relance l'annonce toutes les 5 minutes
+```
+
+`babel:annoncer` explique chaque refus de l'annuaire (secret faux, URL injoignable, identifiant qui
+ne correspond pas…). `php artisan babel:annoncer --pairs` relit seulement la liste des pairs.
+
+Utilisez `127.0.0.1:8000` avec ngrok : `artisan serve` n'écoute qu'en IPv4.
+
+## Tests et qualité
+
+```bash
+composer ci:check   # Pint (style), PHPStan niveau 7, puis tous les tests
+php artisan test    # les tests seuls
+```
+
+La CI GitHub lance `composer ci:check` à chaque push.
+
+- **`tests/Feature/Api/ContratTest.php`** lit `openapi.yaml` : il vérifie que les routes `/api/v1`
+  sont exactement les 55 opérations du contrat, appelle chacune pour de vrai (succès et erreurs) et
+  confronte chaque réponse au schéma prévu pour son statut. Le vérificateur est dans
+  `tests/Support/Contrat.php`.
+- **`ReseauTest`** compare les textes et les adresses aux exemples du contrat (clé de test A).
+- **`tests/Unit/ValideurTest.php`** confronte F5 `valider` au moteur sur des cas limites et sur
+  3 000 adresses tirées au hasard.
+- Les autres tests couvrent la porte application, l'annuaire, la connexion GitHub et le front.
+
+Des collections [Bruno](https://www.usebruno.com) sont dans `bruno/` (porte réseau et porte application).
+
+## Organisation du code
+
+| Fonction | Où |
+| --- | --- |
+| F1 lire, F2 chercher, F8 empreinte | le moteur (`Babel\Moteur\Moteur`), injecté |
+| F3 normaliser | `app/Services/Babel/Normalisateur.php` |
+| F5 valider | `app/Support/Babel/Valideur.php` |
+| F7 tirer au hasard | `LectureController::hasard` (3 200 symboles au hasard, puis `chercher` en mode page) |
+| Porte réseau | `app/Http/Controllers/Api/V1/Reseau/` |
+| Porte application | `app/Http/Controllers/Api/V1/Application/` |
+| Forme des erreurs du contrat | `app/Exceptions/ErreurApi.php` et `bootstrap/app.php` |
+| Appels vers les pairs (2 s, hors ligne au 3ᵉ échec) | `app/Services/Babel/PairClient.php` |
+| Recherche réseau (une tâche par pair, après la réponse) | `app/Jobs/InterrogerPair.php` |
+| Textes bannis | `app/Services/Babel/FiltreTextesBannis.php` |
+| Annuaire | `app/Services/Babel/Annuaire.php`, commande `babel:annoncer` |
+| Import / export (`babel-export/v1`) | `DonneesController`, `ValidationImport`, `ConvertirAdresses` |
+
+## Limites connues
+
+- **Pas de temps réel** (Reverb n'est pas installé) : `GET /api/v1/app/infos` renvoie
+  `temps_reel: null`, et l'application web suit une recherche réseau en interrogeant
+  `GET /api/v1/app/recherches-reseau/{identifiant}`, comme le prévoit le contrat.
+- **Back-office** : le panneau Filament (`/admin`, réservé à l'administrateur) n'a pas encore
+  d'écrans Babel (comptes, signalements, textes bannis, réglages).
+- La connexion GitHub et `GET /api/user` (session du site) viennent du tuto OAuth et sont hors du
+  contrat Babel.
