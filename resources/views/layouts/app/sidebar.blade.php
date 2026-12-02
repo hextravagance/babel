@@ -18,10 +18,6 @@
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 
-        <flux:sidebar.item icon="film" :href="route('films.index')" :current="request()->routeIs('films.*')" wire:navigate>
-            Films
-            </flux:sidebar.item>
-
             <flux:spacer />
 
             <flux:sidebar.nav>

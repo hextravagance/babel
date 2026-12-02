@@ -6,7 +6,6 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -28,6 +27,9 @@ use Filament\Panel;
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
+ * @property Carbon|null $suspendu_le
+ * @property string|null $github_id
+ * @property string|null $avatar
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -51,12 +53,6 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
             'suspendu_le' => 'datetime',
             'password' => 'hashed',
         ];
-    }
-
-    /** @return HasMany<Critique, $this> */
-    public function critiques(): HasMany
-    {
-        return $this->hasMany(Critique::class);
     }
 
     /**

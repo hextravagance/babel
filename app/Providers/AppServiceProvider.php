@@ -11,8 +11,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\User;
-use Illuminate\Support\Facades\Gate;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,9 +23,6 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
 
         Model::preventLazyLoading(!app()->isProduction());
-
-        // Une "capacité" nommée : qui a le droit de modifier le catalogue ?
-        Gate::define('gerer-catalogue', fn(User $user): bool => $user->isAdmin());
     }
 
     /**

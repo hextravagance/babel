@@ -1,7 +1,5 @@
 <?php
 
-use App\Http\Controllers\Api\FilmController;
-use App\Http\Controllers\Api\TokenController;
 use App\Http\Controllers\Api\V1\Application\AnnotationController;
 use App\Http\Controllers\Api\V1\Application\AuthController;
 use App\Http\Controllers\Api\V1\Application\BibliothequeDistanteController;
@@ -24,16 +22,11 @@ use App\Http\Controllers\Api\V1\Reseau\TexteBanniController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::name('api.')->group(function () {
-    Route::get('/user', function (Request $request) {
-        return $request->user();
-    })->middleware('auth:sanctum')->name('user');
-
-    // 6 tentatives par minute au maximum : on freine les essais de mots de passe
-    Route::post('/tokens', TokenController::class)->middleware('throttle:6,1')->name('tokens.store');
-
-    Route::apiResource('films', FilmController::class);
-});
+// Le membre connecté par la session du site (tuto OAuth, partie 2 : le front en HTML/JS l'appelle).
+// Hors contrat Babel : la porte application a son propre GET /api/v1/app/moi.
+Route::get('/user', function (Request $request) {
+    return $request->user();
+})->middleware('auth:sanctum')->name('api.user');
 
 /*
 |--------------------------------------------------------------------------

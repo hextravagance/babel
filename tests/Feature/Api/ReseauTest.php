@@ -415,6 +415,6 @@ it('annonce du JSON UTF-8', function () {
     expect($this->getJson('/api/v1/identite')->headers->get('Content-Type'))->toContain('application/json');
 });
 
-it('ne casse pas l\'ancienne API films hors /api/v1', function () {
+it('laisse /api/user (session du site) fermé sans connexion', function () {
     $this->getJson('/api/user')->assertUnauthorized();
 });
