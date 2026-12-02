@@ -2,7 +2,7 @@
 
 namespace App\Services\Babel;
 
-use Babel\Moteur\Erreur\ErreurMoteur;
+use App\Support\Babel\Valideur;
 use Babel\Moteur\Moteur;
 
 /**
@@ -17,9 +17,6 @@ final class ValidationImport
 
     /** @var list<array{code: string, champ: string, message: string}> */
     private array $erreurs = [];
-
-    public function __construct(private readonly Moteur $moteur) {}
-
     /** @return list<array{code: string, champ: string, message: string}> */
     public function erreurs(mixed $fichier): array
     {
@@ -213,9 +210,9 @@ final class ValidationImport
 
             return;
         }
-        try {
-            $this->moteur->lire($livreAutorise && ! str_contains($valeur, ':') ? $valeur.':1' : $valeur);
-        } catch (ErreurMoteur $e) {
+        // F5 : une adresse de page, ou de livre quand la cible le permet (lien court)
+        $erreurs = $livreAutorise && ! str_contains($valeur, ':') ? Valideur::livre($valeur) : Valideur::page($valeur);
+        if ($erreurs !== []) {
             $this->ajouter($champ, 'Cette adresse est mal écrite.');
         }
     }

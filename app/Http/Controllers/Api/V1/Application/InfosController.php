@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Application;
 
+use App\Support\Babel\Valideur;
 use App\Models\Bibliotheque;
 use App\Support\Babel\Presentation;
 use Babel\Moteur\Moteur;
@@ -31,7 +32,7 @@ class InfosController
                 'volumes' => Moteur::VOLUMES,
                 'pages' => Moteur::PAGES,
                 'longueur_max_hexagone' => Moteur::LONGUEUR_MAX_HEXAGONE,
-                'dernier_hexagone' => self::dernierHexagone(),
+                'dernier_hexagone' => Valideur::dernierHexagone(),
             ],
             'limites' => [
                 'taille_lot_max' => 50,
@@ -79,19 +80,5 @@ class InfosController
         }
 
         return response()->json(['elements' => $elements]);
-    }
-
-    /**
-     * Le nom du dernier hexagone, en base 36 : il ne contient que la page w1-s1-v1:1.
-     * Il y a 29^3200 pages, rangées par 4 × 5 × 32 × 410 par hexagone.
-     */
-    private static function dernierHexagone(): string
-    {
-        static $valeur = null;
-
-        return $valeur ??= gmp_strval(gmp_div_q(
-            gmp_pow(strlen(Moteur::ALPHABET), Moteur::LONGUEUR_PAGE),
-            Moteur::MURS * Moteur::ETAGERES * Moteur::VOLUMES * Moteur::PAGES,
-        ), 36);
     }
 }

@@ -4,17 +4,13 @@ namespace App\Support\Babel;
 
 use App\Exceptions\ErreurApi;
 use App\Models\Bibliotheque;
-use Babel\Moteur\Erreur\ErreurMoteur;
-use Babel\Moteur\Moteur;
 
 /**
- * Contrôles d'adresse et de bibliothèque communs à la porte application (F5, `valider`).
- * Une adresse ne se corrige pas : elle est acceptée telle quelle ou refusée.
+ * Contrôles d'adresse et de bibliothèque communs à la porte application, avec F5 `valider`
+ * (App\Support\Babel\Valideur). Une adresse ne se corrige pas : elle est acceptée telle quelle ou refusée.
  */
 final class Adresses
 {
-    public function __construct(private readonly Moteur $moteur) {}
-
     public function locale(): string
     {
         return (string) config('bibliotheque.identifiant');
@@ -23,11 +19,7 @@ final class Adresses
     /** F5 : lève l'erreur du contrat (422, ou 404 si seule la page n'existe pas) pour une adresse de page. */
     public function validerPage(string $adresse): void
     {
-        try {
-            $this->moteur->lire($adresse);
-        } catch (ErreurMoteur $e) {
-            throw ErreurApi::depuisMoteur($e);
-        }
+        self::refuser(Valideur::page($adresse));
     }
 
     /** Une adresse de page ou de livre : retourne 'page' ou 'livre'. */
@@ -39,18 +31,17 @@ final class Adresses
             return 'page';
         }
 
-        // Un livre : on contrôle les cinq champs avec la page 1, sans retenir l'erreur sur `page`.
-        try {
-            $this->moteur->lire($adresse.':1');
-        } catch (ErreurMoteur $e) {
-            $erreurs = array_values(array_filter($e->versTableau(), fn (array $x): bool => $x['champ'] !== 'page'));
-            if ($erreurs !== []) {
-                $horsLimites = array_filter($erreurs, fn (array $x): bool => $x['code'] !== 'ERR_OUT_OF_BOUNDS') === [];
-                throw new ErreurApi($horsLimites ? 404 : 422, $erreurs);
-            }
-        }
+        self::refuser(Valideur::livre($adresse));
 
         return 'livre';
+    }
+
+    /** @param list<array{code: string, champ: string, message: string}> $erreurs */
+    private static function refuser(array $erreurs): void
+    {
+        if ($erreurs !== []) {
+            throw new ErreurApi(Valideur::seulementHorsLimites($erreurs) ? 404 : 422, $erreurs);
+        }
     }
 
     public static function livreDe(string $adresse): string
