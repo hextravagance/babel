@@ -4,6 +4,7 @@ namespace App\Services\Babel;
 
 use App\Exceptions\ErreurApi;
 use App\Models\Bibliotheque;
+use App\Support\Babel\Tls;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -67,7 +68,7 @@ final class PairClient
     {
         // Les pairs sont souvent derrière ngrok gratuit : sans cet en-tête, sa page d'avertissement HTML
         // remplace la réponse JSON.
-        return Http::timeout(self::DELAI_SECONDES)->acceptJson()->withHeaders(['ngrok-skip-browser-warning' => '1']);
+        return Http::timeout(self::DELAI_SECONDES)->acceptJson()->withHeaders(['ngrok-skip-browser-warning' => '1'])->withOptions(Tls::options());
     }
 
     /** @param callable(): Response $appel */

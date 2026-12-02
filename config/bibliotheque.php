@@ -59,6 +59,10 @@ return [
     'secret_annonce' => env('BABEL_SECRET_ANNONCE'),
     'url_publique' => env('BABEL_URL_PUBLIQUE', env('APP_URL')),
 
+    // Certificats racine pour les appels HTTPS sortants (annuaire, pairs). Utile sous Windows quand PHP n'en a
+    // pas (curl.cainfo vide : « cURL error 60 ») : indiquez un fichier .crt ou .pem. Vide : réglage de PHP.
+    'ca_bundle' => env('BABEL_CA_BUNDLE'),
+
     /*
     | Porte application : inscriptions (A8), durée maximale d'un lien court créé sans compte,
     | et paramètres du serveur temps réel (Reverb) ; null = pas de temps réel, l'application web

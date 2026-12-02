@@ -3,6 +3,7 @@
 namespace App\Services\Babel;
 
 use App\Models\Bibliotheque;
+use App\Support\Babel\Tls;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -134,7 +135,7 @@ final class Annuaire
             throw new RuntimeException("Aucun secret d'annonce : renseignez BABEL_SECRET_ANNONCE dans .env (il ne s'affiche qu'une fois ; sinon régénérez-le).");
         }
 
-        return Http::withToken($secret)->acceptJson()->timeout(10);
+        return Http::withToken($secret)->acceptJson()->timeout(10)->withOptions(Tls::options());
     }
 
     /** @param callable(): Response $appel */
@@ -142,8 +143,13 @@ final class Annuaire
     {
         try {
             $reponse = $appel();
-        } catch (ConnectionException) {
-            throw new RuntimeException("L'annuaire est injoignable : vérifiez BABEL_ANNUAIRE et votre connexion.");
+        } catch (ConnectionException $e) {
+            // Sous Windows, PHP n'a souvent aucun certificat racine : « cURL error 60 ».
+            $indice = str_contains($e->getMessage(), 'cURL error 60') || str_contains($e->getMessage(), 'cURL error 77')
+                ? ' Certificats TLS manquants côté PHP : renseignez BABEL_CA_BUNDLE avec un fichier de certificats racine (.crt ou .pem).'
+                : '';
+
+            throw new RuntimeException("L'annuaire est injoignable : vérifiez BABEL_ANNUAIRE et votre connexion.".$indice);
         }
 
         if ($reponse->successful()) {

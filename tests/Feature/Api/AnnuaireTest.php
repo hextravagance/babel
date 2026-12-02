@@ -218,3 +218,20 @@ it('crée de quoi passer le testeur : une collection publique, sans doublon', fu
     expect($r->json('total'))->toBe(1)->and($r->json('elements.0.nombre_pages'))->toBe(3);
     $this->getJson('/api/v1/collections/'.$r->json('elements.0.id'))->assertOk()->assertJsonPath('pages.0.bibliotheque', 'nico-babel');
 });
+
+it('utilise le bundle de certificats configuré, seulement s\'il existe', function () {
+    config(['bibliotheque.ca_bundle' => __FILE__]);
+    expect(\App\Support\Babel\Tls::options())->toBe(['verify' => __FILE__]);
+
+    config(['bibliotheque.ca_bundle' => 'C:\\introuvable\\ca.crt']);
+    expect(\App\Support\Babel\Tls::options())->toBe([]);
+
+    config(['bibliotheque.ca_bundle' => null]);
+    expect(\App\Support\Babel\Tls::options())->toBe([]);
+});
+
+it('explique le défaut de certificats TLS (cURL error 60) et indique BABEL_CA_BUNDLE', function () {
+    Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 60: SSL certificate problem: unable to get local issuer certificate'));
+
+    $this->artisan('babel:annoncer')->expectsOutputToContain('BABEL_CA_BUNDLE')->assertFailed();
+});
