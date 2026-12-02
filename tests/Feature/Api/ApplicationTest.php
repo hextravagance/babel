@@ -6,11 +6,14 @@ use App\Models\Collection;
 use App\Models\CollectionPage;
 use App\Models\LienCourt;
 use App\Models\MarquePage;
+use App\Models\Signalement;
 use App\Models\TexteBanni;
 use App\Models\User;
 use Babel\Moteur\Moteur;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 
 /*
  * Conformité à openapi.yaml (contrat 1.1.0), porte application /api/v1/app.
@@ -42,7 +45,7 @@ function membre(array $attrs = []): array
 }
 
 /** Un appel JSON qui ne garde pas l'identité de l'appel précédent (le garde Sanctum met l'utilisateur en cache). */
-function appel(string $methode, string $url, array $donnees = [], array $entetes = []): \Illuminate\Testing\TestResponse
+function appel(string $methode, string $url, array $donnees = [], array $entetes = []): TestResponse
 {
     app('auth')->forgetGuards();
 
@@ -54,7 +57,7 @@ function pair(string $id = 'voisine'): Bibliotheque
     return Bibliotheque::create(['identifiant' => $id, 'nom' => ucfirst($id), 'url' => "http://$id.test", 'etat' => 'en_ligne', 'application_web' => null]);
 }
 
-function codes(\Illuminate\Testing\TestResponse $r): array
+function codes(TestResponse $r): array
 {
     return array_map(fn ($e) => [$e['code'], $e['champ']], $r->json('erreurs'));
 }
@@ -182,7 +185,7 @@ it('supprime le compte avec ses données, ses signalements restent sans auteur',
 
     expect(User::find($u->id))->toBeNull();
     expect(MarquePage::count())->toBe(0)->and(Collection::count())->toBe(0)->and(Annotation::count())->toBe(0)->and(LienCourt::count())->toBe(0);
-    expect(\App\Models\Signalement::count())->toBe(0); // ceux qui visaient ses contenus partent avec
+    expect(Signalement::count())->toBe(0); // ceux qui visaient ses contenus partent avec
     appel('GET', '/moi', [], $h)->assertUnauthorized();
 });
 
@@ -366,7 +369,7 @@ it('crée et ouvre un lien court vers une page avec passage', function () {
     expect($r->json('cible'))->toBe(['type' => 'adresse', 'bibliotheque' => 'exemple', 'adresse' => P1, 'niveau' => 'page']);
     expect($r->json('slug'))->toMatch('/^[A-Za-z0-9_-]{4,32}$/')->and($r->json('visites'))->toBe(0);
     // un visiteur : expiration obligatoire (durée maximale par défaut)
-    expect(\Carbon\CarbonImmutable::parse($r->json('expire_le'))->diffInDays(now(), true))->toBeGreaterThan(29)->toBeLessThanOrEqual(30);
+    expect(CarbonImmutable::parse($r->json('expire_le'))->diffInDays(now(), true))->toBeGreaterThan(29)->toBeLessThanOrEqual(30);
 
     $o = appel('GET', '/liens-courts/'.$r->json('slug'))->assertOk();
     expect(array_keys($o->json()))->toBe(['slug', 'cible', 'passage', 'expire_le']);

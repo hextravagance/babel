@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Exceptions\ErreurApi;
 use App\Models\Annotation;
 use App\Models\Bibliotheque;
+use App\Models\Collection;
 use App\Models\CollectionPage;
 use App\Models\ImportEtat;
 use App\Models\MarquePage;
@@ -32,7 +33,7 @@ class ConvertirAdresses
             ->merge(MarquePage::query()->where('user_id', $this->userId)->where('a_convertir', true)->get())
             ->merge(Annotation::query()->where('user_id', $this->userId)->where('a_convertir', true)->get())
             ->merge(CollectionPage::query()->where('a_convertir', true)
-                ->whereIn('collection_id', \App\Models\Collection::query()->where('user_id', $this->userId)->select('id'))->get());
+                ->whereIn('collection_id', Collection::query()->where('user_id', $this->userId)->select('id'))->get());
 
         foreach ($elements->groupBy('bibliotheque') as $identifiant => $groupe) {
             $pair = Bibliotheque::query()->where('identifiant', $identifiant)->first();
@@ -60,6 +61,7 @@ class ConvertirAdresses
                 if ($element instanceof MarquePage
                     && MarquePage::query()->where('user_id', $this->userId)->where('bibliotheque', $local)->where('adresse', $adresse)->where('id', '!=', $element->id)->exists()) {
                     $element->delete(); // le marque-page existe déjà ici : fusion (règle 20)
+
                     continue;
                 }
 

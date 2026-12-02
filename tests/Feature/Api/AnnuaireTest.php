@@ -3,8 +3,10 @@
 use App\Models\Bibliotheque;
 use App\Services\Babel\Annuaire;
 use App\Services\Babel\PairClient;
+use App\Support\Babel\Tls;
 use Database\Seeders\BabelSeeder;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 /*
@@ -33,7 +35,7 @@ function reponseAnnuaire(array $pairs = [], array $plus = []): array
     ];
 }
 
-function pairAnnuaire(string $id, bool $enLigne = true, string $empreinte = null): array
+function pairAnnuaire(string $id, bool $enLigne = true, ?string $empreinte = null): array
 {
     return ['identifiant' => $id, 'nom' => "Babel $id", 'url' => "https://$id.ngrok-free.app", 'empreinte_cle' => $empreinte ?? str_repeat('b', 64), 'contrat' => '1.1.0', 'en_ligne' => $enLigne, 'derniere_annonce_le' => '2026-12-02T14:13:12Z'];
 }
@@ -221,17 +223,17 @@ it('crée de quoi passer le testeur : une collection publique, sans doublon', fu
 
 it('utilise le bundle de certificats configuré, seulement s\'il existe', function () {
     config(['bibliotheque.ca_bundle' => __FILE__]);
-    expect(\App\Support\Babel\Tls::options())->toBe(['verify' => __FILE__]);
+    expect(Tls::options())->toBe(['verify' => __FILE__]);
 
     config(['bibliotheque.ca_bundle' => 'C:\\introuvable\\ca.crt']);
-    expect(\App\Support\Babel\Tls::options())->toBe([]);
+    expect(Tls::options())->toBe([]);
 
     config(['bibliotheque.ca_bundle' => null]);
-    expect(\App\Support\Babel\Tls::options())->toBe([]);
+    expect(Tls::options())->toBe([]);
 });
 
 it('explique le défaut de certificats TLS (cURL error 60) et indique BABEL_CA_BUNDLE', function () {
-    Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 60: SSL certificate problem: unable to get local issuer certificate'));
+    Http::fake(fn () => throw new ConnectionException('cURL error 60: SSL certificate problem: unable to get local issuer certificate'));
 
     $this->artisan('babel:annoncer')->expectsOutputToContain('BABEL_CA_BUNDLE')->assertFailed();
 });

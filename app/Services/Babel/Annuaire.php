@@ -6,6 +6,7 @@ use App\Models\Bibliotheque;
 use App\Support\Babel\Tls;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -80,7 +81,7 @@ final class Annuaire
      * annoncé depuis moins de 15 minutes. Une empreinte de clé qui change est datée (A9) : les
      * adresses enregistrées vers ce pair ne désignent plus les mêmes textes.
      *
-     * @param list<array<string, mixed>> $pairs
+     * @param  list<array<string, mixed>>  $pairs
      */
     public function synchroniser(array $pairs): void
     {
@@ -128,7 +129,7 @@ final class Annuaire
         return $annuaire.'/api/v1'.$chemin;
     }
 
-    private function requete(): \Illuminate\Http\Client\PendingRequest
+    private function requete(): PendingRequest
     {
         $secret = config('bibliotheque.secret_annonce');
         if (! is_string($secret) || $secret === '') {

@@ -3,20 +3,20 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
-use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Fortify\TwoFactorAuthenticatable; // en haut du fichier, avec les autres use
 use Laravel\Sanctum\HasApiTokens;
-use Filament\Models\Contracts\FilamentUser; // en haut du fichier, avec les autres use
-use Filament\Panel;
 
 /**
  * @property int $id
@@ -71,7 +71,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
         $initials = Str::initials($this->name, true);
 
         return Str::length($initials) > 1
-            ? Str::substr($initials, 0, 1) . Str::substr($initials, -1)
+            ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
             : $initials;
     }
 
@@ -80,5 +80,3 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
         return $this->isAdmin(); // la méthode écrite à l'étape 4
     }
 }
-
-

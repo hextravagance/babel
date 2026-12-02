@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Reseau;
 
 use App\Exceptions\ErreurApi;
 use App\Models\Collection;
+use App\Models\CollectionPage;
 use App\Services\Babel\FiltreTextesBannis;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -60,7 +61,7 @@ class CollectionController
     /**
      * Les pages non marquées par un texte banni, avec leur position d'origine.
      *
-     * @return list<\App\Models\CollectionPage>
+     * @return list<CollectionPage>
      */
     private function pagesMontrees(Collection $collection): array
     {
@@ -70,7 +71,7 @@ class CollectionController
             ->all();
     }
 
-    /** @param list<\App\Models\CollectionPage> $pages */
+    /** @param list<CollectionPage> $pages */
     private function resume(Collection $c, array $pages): array
     {
         return [

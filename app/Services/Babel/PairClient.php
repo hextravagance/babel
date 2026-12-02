@@ -6,6 +6,7 @@ use App\Exceptions\ErreurApi;
 use App\Models\Bibliotheque;
 use App\Support\Babel\Tls;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
@@ -35,7 +36,7 @@ final class PairClient
     /**
      * Lit des pages chez un pair avec POST /lectures (50 au plus par appel).
      *
-     * @param list<string> $adresses
+     * @param  list<string>  $adresses
      * @return array<string, string|null> adresse => texte (null si le pair a refusé l'adresse)
      */
     public function lire(Bibliotheque $pair, array $adresses): array
@@ -64,7 +65,7 @@ final class PairClient
         return rtrim((string) $pair->url, '/').'/api/v1'.$chemin;
     }
 
-    private function requete(Bibliotheque $pair): \Illuminate\Http\Client\PendingRequest
+    private function requete(Bibliotheque $pair): PendingRequest
     {
         // Les pairs sont souvent derrière ngrok gratuit : sans cet en-tête, sa page d'avertissement HTML
         // remplace la réponse JSON.
@@ -105,7 +106,6 @@ final class PairClient
         return $json;
     }
 
-    /** @return never */
     public function echec(Bibliotheque $pair): never
     {
         $pair->echecs++;

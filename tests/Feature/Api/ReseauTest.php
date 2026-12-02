@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Services\Babel\Normalisateur;
 use Babel\Moteur\Moteur;
+use Illuminate\Testing\TestResponse;
 
 /*
  * Conformité à openapi.yaml (contrat 1.1.0), porte réseau /api/v1.
@@ -30,7 +31,7 @@ beforeEach(function () {
     app()->forgetInstance(Moteur::class);
 });
 
-function erreurs(\Illuminate\Testing\TestResponse $r): array
+function erreurs(TestResponse $r): array
 {
     return array_map(fn ($e) => [$e['code'], $e['champ']], $r->json('erreurs'));
 }
@@ -198,7 +199,7 @@ it('refuse la recherche : mode, texte vide, longueur, une seule erreur dans cet 
 });
 
 it('ne laisse jamais sortir ERR_INVALID_ALPHABET', function () {
-    foreach (["Ça va très bien… 😀 ÀÉÎÕÜ", "tab\tet\nsaut", "日本語 texte"] as $texte) {
+    foreach (['Ça va très bien… 😀 ÀÉÎÕÜ', "tab\tet\nsaut", '日本語 texte'] as $texte) {
         $r = $this->postJson('/api/v1/recherches', ['texte' => $texte, 'mode' => 'exact']);
         expect(json_encode($r->json()))->not->toContain('ERR_INVALID_ALPHABET');
     }

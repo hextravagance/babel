@@ -5,6 +5,7 @@ use App\Models\LienCourt;
 use App\Models\TexteBanni;
 use App\Models\User;
 use Babel\Moteur\Moteur;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Contrat;
@@ -216,10 +217,10 @@ it('répond à chaque opération du contrat dans la forme qu\'il fixe', function
     // ---- Pairs injoignables ou occupés, et limite de débit -----------------------------------
 
     // Http::fake s'ajoute aux règles déjà posées : on repart d'un client neuf à chaque scénario
-    Http::swap(new Illuminate\Http\Client\Factory);
+    Http::swap(new Factory);
     Http::fake(['voisine.test/*' => Http::response('boum', 500)]);
     $appel('GET /app/bibliotheques/{identifiant}/collections', '/app/bibliotheques/voisine/collections', attendu: 502);
-    Http::swap(new Illuminate\Http\Client\Factory);
+    Http::swap(new Factory);
     Http::fake(['voisine.test/*' => Http::response(['erreurs' => []], 429, ['Retry-After' => '30'])]);
     $appel('GET /app/pages/{adresse}', "/app/pages/$p1?bibliotheque=voisine", attendu: 503);
 

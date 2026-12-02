@@ -109,6 +109,7 @@ class DonneesController
                     if ($existant->titre === null && $m['titre'] !== null) {
                         $existant->update(['titre' => mb_substr($m['titre'], 0, 100)]);
                     }
+
                     continue;
                 }
                 $etranger = $m['bibliotheque'] !== $local;

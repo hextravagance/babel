@@ -11,13 +11,14 @@ use App\Models\Signalement;
 use App\Models\User;
 use App\Models\Vote;
 use App\Services\Babel\FiltreTextesBannis;
+use Carbon\CarbonImmutable;
 
 /** La forme JSON exacte des ressources du contrat (noms de champs, identifiants en chaîne). */
 final class Presentation
 {
     public static function date(?\DateTimeInterface $date): ?string
     {
-        return $date === null ? null : \Carbon\CarbonImmutable::instance($date)->toIso8601String();
+        return $date === null ? null : CarbonImmutable::instance($date)->toIso8601String();
     }
 
     public static function utilisateur(User $u): array

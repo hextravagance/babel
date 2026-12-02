@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Reseau;
 
 use App\Exceptions\ErreurApi;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
@@ -15,9 +16,9 @@ final class Pagination
      * Un lot d'une requête : { lot, taille, total, elements }.
      *
      * @param \Illuminate\Database\Eloquent\Builder<*> $requete
-     * @param callable(mixed): array $vers
+     * @param  callable(mixed): array  $vers
      */
-    public static function liste(\Illuminate\Database\Eloquent\Builder $requete, Request $request, callable $vers): array
+    public static function liste(Builder $requete, Request $request, callable $vers): array
     {
         ['lot' => $lot, 'taille' => $taille] = self::lire($request);
 

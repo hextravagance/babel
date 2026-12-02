@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1\Application;
 
-use App\Exceptions\ErreurApi;
 use App\Models\Annotation;
+use App\Models\Bibliotheque;
 use App\Models\MarquePage;
 use App\Models\Vote;
 use App\Services\Babel\FiltreTextesBannis;
 use App\Services\Babel\PairClient;
-use App\Models\Bibliotheque;
 use App\Support\Babel\Adresses;
 use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;

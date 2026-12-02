@@ -49,7 +49,7 @@ final class FiltreTextesBannis
      * Retire les pages marquées, y compris celles d'une autre bibliothèque (lues chez elle).
      * Sans texte banni appliqué, aucune lecture n'est faite.
      *
-     * @param list<array{bibliotheque: string, adresse: string}> $pages
+     * @param  list<array{bibliotheque: string, adresse: string}>  $pages
      * @return list<array{bibliotheque: string, adresse: string}> les pages gardées (clés d'origine perdues, ordre gardé)
      */
     public function filtrerPages(array $pages): array
@@ -71,6 +71,7 @@ final class FiltreTextesBannis
                         $marquees[$identifiant."\0".$adresse] = true;
                     }
                 }
+
                 continue;
             }
 

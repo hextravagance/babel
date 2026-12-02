@@ -80,7 +80,7 @@ final class Contrat
     }
 
     /**
-     * @param array<string, mixed> $schema
+     * @param  array<string, mixed>  $schema
      * @return list<string>
      */
     public static function valider(mixed $valeur, array $schema, string $ou): array
@@ -139,7 +139,7 @@ final class Contrat
     }
 
     /**
-     * @param array<string, mixed> $schema
+     * @param  array<string, mixed>  $schema
      * @return list<string>
      */
     private static function validerObjet(stdClass $objet, array $schema, string $ou): array
@@ -169,8 +169,8 @@ final class Contrat
     }
 
     /**
-     * @param list<mixed> $liste
-     * @param array<string, mixed> $schema
+     * @param  list<mixed>  $liste
+     * @param  array<string, mixed>  $schema
      * @return list<string>
      */
     private static function validerListe(array $liste, array $schema, string $ou): array
@@ -192,7 +192,7 @@ final class Contrat
     }
 
     /**
-     * @param array<string, mixed> $schema
+     * @param  array<string, mixed>  $schema
      * @return list<string>
      */
     private static function validerTexte(string $texte, array $schema, string $ou): array
@@ -224,7 +224,7 @@ final class Contrat
     }
 
     /**
-     * @param array<string, mixed> $schema
+     * @param  array<string, mixed>  $schema
      * @return list<string>
      */
     private static function validerNombre(int|float $nombre, array $schema, string $ou): array
@@ -243,7 +243,7 @@ final class Contrat
     /**
      * Suit un $ref local (#/components/...) ; les autres clés à côté d'un $ref ne sont que de la documentation.
      *
-     * @param array<string, mixed> $noeud
+     * @param  array<string, mixed>  $noeud
      * @return array<string, mixed>
      */
     private static function resoudre(array $noeud): array

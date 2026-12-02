@@ -109,7 +109,7 @@ class MaCollectionController
             $nombre = $collection->pages()->count();
             $position = $d['position'] ?? $nombre + 1;
             if ($position > $nombre + 1) {
-                throw ErreurApi::parametreInvalide('position', "La position doit être comprise entre 1 et ".($nombre + 1).'.');
+                throw ErreurApi::parametreInvalide('position', 'La position doit être comprise entre 1 et '.($nombre + 1).'.');
             }
 
             // Décale les suivantes de bas en haut pour respecter l'unicité (collection, position).

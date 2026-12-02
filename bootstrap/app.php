@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ErreurApi;
+use App\Http\Middleware\JetonReseau;
 use Babel\Moteur\Erreur\CleInvalide;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -42,7 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         $middleware->alias([
-            'jeton.reseau' => \App\Http\Middleware\JetonReseau::class,
+            'jeton.reseau' => JetonReseau::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -75,7 +76,7 @@ return Application::configure(basePath: dirname(__DIR__))
                         'message' => $messages[0],
                     ],
                 )->values()->all()], 422),
-                $e instanceof AuthenticationException => $erreur(401, 'ERR_UNAUTHENTICATED', null, "Connectez-vous pour continuer."),
+                $e instanceof AuthenticationException => $erreur(401, 'ERR_UNAUTHENTICATED', null, 'Connectez-vous pour continuer.'),
                 $e instanceof CleInvalide => $erreur(500, 'ERR_INTERNAL_ERROR', null, "La clé de la bibliothèque est absente ou mal formée : vérifiez l'installation (php artisan babel:verifier)."),
                 $e instanceof ModelNotFoundException,
                 $e instanceof NotFoundHttpException => $erreur(404, 'ERR_NOT_FOUND', null, "Cette ressource n'existe pas ou n'est pas visible."),

@@ -28,7 +28,7 @@ final class Entree
     ];
 
     /**
-     * @param array<string, mixed> $regles
+     * @param  array<string, mixed>  $regles
      * @return array<string, mixed> les données validées
      */
     public static function valider(Request $request, array $regles): array

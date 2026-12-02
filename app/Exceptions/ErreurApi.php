@@ -14,8 +14,8 @@ use RuntimeException;
 final class ErreurApi extends RuntimeException
 {
     /**
-     * @param list<array{code: string, champ: string|null, message: string}> $erreurs
-     * @param array<string, string> $entetes
+     * @param  list<array{code: string, champ: string|null, message: string}>  $erreurs
+     * @param  array<string, string>  $entetes
      */
     public function __construct(
         public readonly int $statut,

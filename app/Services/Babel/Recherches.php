@@ -15,8 +15,8 @@ final class Recherches
     public function __construct(private readonly Moteur $moteur) {}
 
     /**
-     * @param mixed $texte le champ reçu tel quel (null, absent ou vide donnent ERR_EMPTY_QUERY)
-     * @param mixed $mode le champ reçu tel quel
+     * @param  mixed  $texte  le champ reçu tel quel (null, absent ou vide donnent ERR_EMPTY_QUERY)
+     * @param  mixed  $mode  le champ reçu tel quel
      * @return array{texte_normalise: string, mode: string, adresse: string}
      */
     public function chercher(mixed $texte, mixed $mode): array

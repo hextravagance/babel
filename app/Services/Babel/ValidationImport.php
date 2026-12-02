@@ -12,11 +12,14 @@ use Babel\Moteur\Moteur;
 final class ValidationImport
 {
     private const LIBRARY = '/^[a-z0-9][a-z0-9-]{1,31}$/';
+
     private const DATE = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/';
+
     private const MAX_ERREURS = 100;
 
     /** @var list<array{code: string, champ: string, message: string}> */
     private array $erreurs = [];
+
     /** @return list<array{code: string, champ: string, message: string}> */
     public function erreurs(mixed $fichier): array
     {

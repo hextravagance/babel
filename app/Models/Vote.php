@@ -7,6 +7,4 @@ use Illuminate\Database\Eloquent\Model;
 
 /** Le vote (+1 ou -1) d'un membre pour une page d'ici ou d'ailleurs. */
 #[Fillable(['user_id', 'bibliotheque', 'adresse', 'valeur'])]
-class Vote extends Model
-{
-}
+class Vote extends Model {}
