@@ -76,7 +76,9 @@ php artisan schedule:work         # relance l'annonce toutes les 5 minutes
 `babel:annoncer` explique chaque refus de l'annuaire (secret faux, URL injoignable, identifiant qui
 ne correspond pas…). `php artisan babel:annoncer --pairs` relit seulement la liste des pairs.
 
-Utilisez `127.0.0.1:8000` avec ngrok : `artisan serve` n'écoute qu'en IPv4.
+Utilisez `127.0.0.1:8000` avec ngrok : `artisan serve` n'écoute qu'en IPv4. L'agent ngrok doit tourner
+sur la même machine que le serveur : seul le proxy local (`127.0.0.1`, `::1`) est cru sur
+`X-Forwarded-For`, pour que la limite de débit s'applique au vrai appelant sans qu'on puisse inventer son adresse.
 
 ## Tests et qualité
 

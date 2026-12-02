@@ -202,15 +202,32 @@ it('envoie ngrok-skip-browser-warning aux pairs (la page d\'avertissement de ngr
     Http::assertSent(fn ($r) => $r->hasHeader('ngrok-skip-browser-warning', '1'));
 });
 
-it('fait confiance au proxy pour la limite de débit : l\'appelant est celui d\'X-Forwarded-For', function () {
+it('applique la limite de débit par appelant derrière le tunnel local (ngrok)', function () {
     config(['bibliotheque.quota_par_minute' => 1]);
-    $depuis = fn (string $ip) => $this->call('GET', '/api/v1/identite', [], [], [], ['REMOTE_ADDR' => '10.0.0.1', 'HTTP_X_FORWARDED_FOR' => $ip, 'HTTP_ACCEPT' => 'application/json']);
+    // ngrok tourne sur cette machine : ses requêtes arrivent de 127.0.0.1 et X-Forwarded-For porte le vrai appelant
+    $viaNgrok = fn (string $xff) => $this->call('GET', '/api/v1/identite', [], [], [], ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => $xff, 'HTTP_ACCEPT' => 'application/json']);
 
-    $depuis('203.0.113.7')->assertOk();
+    $viaNgrok('203.0.113.7')->assertOk();
     // un autre appelant derrière le même tunnel a son propre quota...
-    $depuis('203.0.113.8')->assertOk();
+    $viaNgrok('203.0.113.8')->assertOk();
     // ...et le premier, lui, a épuisé le sien
-    $depuis('203.0.113.7')->assertStatus(429);
+    $viaNgrok('203.0.113.7')->assertStatus(429);
+});
+
+it('ne laisse personne inventer son adresse pour contourner la limite de débit', function () {
+    config(['bibliotheque.quota_par_minute' => 1]);
+    $appel = fn (string $direct, string $xff) => $this->call('GET', '/api/v1/identite', [], [], [], ['REMOTE_ADDR' => $direct, 'HTTP_X_FORWARDED_FOR' => $xff, 'HTTP_ACCEPT' => 'application/json']);
+
+    // Via ngrok : l'adresse inventée par le client est à gauche, celle que ngrok a vue est ajoutée à droite.
+    // Changer la partie inventée ne donne pas un quota neuf.
+    $appel('127.0.0.1', '203.0.113.7')->assertOk();
+    $appel('127.0.0.1', '198.51.100.1, 203.0.113.7')->assertStatus(429);
+    $appel('127.0.0.1', '198.51.100.2, 203.0.113.7')->assertStatus(429);
+
+    // Sans passer par le tunnel local : X-Forwarded-For est ignoré, c'est l'adresse réelle qui compte.
+    $appel('10.0.0.1', '192.0.2.1')->assertOk();
+    $appel('10.0.0.1', '192.0.2.2')->assertStatus(429);
+    $appel('10.0.0.1', '192.0.2.3')->assertStatus(429);
 });
 it('crée de quoi passer le testeur : une collection publique, sans doublon', function () {
     $this->seed(BabelSeeder::class);
