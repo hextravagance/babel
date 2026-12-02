@@ -48,13 +48,21 @@ final class Annuaire
             throw new RuntimeException("La réponse de l'annuaire est hors contrat (pas de liste de pairs).");
         }
 
-        $this->synchroniser($json['pairs']);
+        $pairs = self::objets($json['pairs']);
+        $this->synchroniser($pairs);
+
+        $avertissements = [];
+        foreach (is_array($json['avertissements'] ?? null) ? $json['avertissements'] : [] as $avertissement) {
+            if (is_string($avertissement)) {
+                $avertissements[] = $avertissement;
+            }
+        }
 
         return [
-            'bibliotheque' => (array) ($json['bibliotheque'] ?? []),
-            'pairs' => $json['pairs'],
-            'annonce_suivante_s' => (int) ($json['annonce_suivante_s'] ?? 300),
-            'avertissements' => array_map('strval', (array) ($json['avertissements'] ?? [])),
+            'bibliotheque' => self::objet($json['bibliotheque'] ?? null),
+            'pairs' => $pairs,
+            'annonce_suivante_s' => is_int($json['annonce_suivante_s'] ?? null) ? $json['annonce_suivante_s'] : 300,
+            'avertissements' => $avertissements,
         ];
     }
 
@@ -71,9 +79,44 @@ final class Annuaire
             throw new RuntimeException("La réponse de l'annuaire est hors contrat (pas de liste de pairs).");
         }
 
-        $this->synchroniser($json['pairs']);
+        $pairs = self::objets($json['pairs']);
+        $this->synchroniser($pairs);
 
-        return $json['pairs'];
+        return $pairs;
+    }
+
+    /**
+     * Les éléments d'une liste JSON qui sont des objets ; le reste, hors contrat, est écarté.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function objets(mixed $liste): array
+    {
+        $objets = [];
+        foreach (is_array($liste) ? $liste : [] as $element) {
+            if (is_array($element)) {
+                $objets[] = self::objet($element);
+            }
+        }
+
+        return $objets;
+    }
+
+    /**
+     * Un objet JSON : ses champs nommés (vide si ce n'est pas un objet).
+     *
+     * @return array<string, mixed>
+     */
+    private static function objet(mixed $valeur): array
+    {
+        $objet = [];
+        foreach (is_array($valeur) ? $valeur : [] as $cle => $champ) {
+            if (is_string($cle)) {
+                $objet[$cle] = $champ;
+            }
+        }
+
+        return $objet;
     }
 
     /**

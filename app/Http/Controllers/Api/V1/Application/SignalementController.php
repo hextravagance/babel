@@ -31,6 +31,7 @@ class SignalementController
             'annotation' => ctype_digit($id) && Annotation::query()->where('id', $id)->where('est_publique', true)->where('masquee', false)->exists(),
             'collection' => ctype_digit($id) && Collection::query()->visibleDuReseau()->where('id', $id)->exists(),
             'lien_court' => LienCourt::query()->where('slug', $id)->where('masque', false)->exists(),
+            default => false, // une page ne se signale jamais ; la validation n'accepte que ces trois types
         };
         if (! $existe) {
             throw ErreurApi::introuvable('id');

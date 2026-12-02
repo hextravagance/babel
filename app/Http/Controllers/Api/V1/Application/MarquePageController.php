@@ -10,6 +10,7 @@ use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class MarquePageController
 {
@@ -77,7 +78,7 @@ class MarquePageController
         return response()->json(Presentation::marquePage($marque->refresh()));
     }
 
-    public function destroy(Request $request, string $id)
+    public function destroy(Request $request, string $id): Response
     {
         $this->trouver($request, $id)->delete();
 

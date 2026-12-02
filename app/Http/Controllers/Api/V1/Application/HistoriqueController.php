@@ -9,6 +9,7 @@ use App\Models\Vote;
 use App\Support\Babel\Presentation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class HistoriqueController
 {
@@ -20,14 +21,14 @@ class HistoriqueController
         return response()->json(Pagination::liste($requete, $request, fn (Recherche $r) => Presentation::recherche($r)));
     }
 
-    public function viderRecherches(Request $request)
+    public function viderRecherches(Request $request): Response
     {
         Recherche::query()->where('user_id', $request->user()->id)->delete();
 
         return response()->noContent();
     }
 
-    public function supprimerRecherche(Request $request, string $id)
+    public function supprimerRecherche(Request $request, string $id): Response
     {
         $recherche = ctype_digit($id) ? Recherche::query()->where('user_id', $request->user()->id)->find($id) : null;
         ($recherche ?? throw ErreurApi::introuvable('id'))->delete();

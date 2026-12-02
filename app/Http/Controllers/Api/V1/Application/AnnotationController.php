@@ -12,6 +12,7 @@ use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class AnnotationController
 {
@@ -66,7 +67,7 @@ class AnnotationController
         return response()->json(Presentation::annotation($annotation->refresh()->load('user'), $request->user(), $this->filtre));
     }
 
-    public function destroy(Request $request, string $id)
+    public function destroy(Request $request, string $id): Response
     {
         $annotation = $this->trouver($request, $id);
         Signalement::query()->where('cible_type', 'annotation')->where('cible_id', (string) $annotation->id)->delete();

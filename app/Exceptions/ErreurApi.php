@@ -25,6 +25,7 @@ final class ErreurApi extends RuntimeException
         parent::__construct(implode(', ', array_column($erreurs, 'code')));
     }
 
+    /** @param array<string, string> $entetes */
     public static function une(int $statut, string $code, ?string $champ, string $message, array $entetes = []): self
     {
         return new self($statut, [['code' => $code, 'champ' => $champ, 'message' => $message]], $entetes);

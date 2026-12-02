@@ -2,12 +2,23 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * Un texte banni, déjà normalisé. L'empreinte est son SHA-256 (hash('sha256', $texte)).
+ *
+ * @property int $id
+ * @property string $texte
+ * @property string $empreinte
+ * @property string|null $motif
+ * @property string $origine
+ * @property string $statut
+ * @property CarbonImmutable $banni_le
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['texte', 'empreinte', 'motif', 'origine', 'statut', 'banni_le'])]
 class TexteBanni extends Model
@@ -38,7 +49,11 @@ class TexteBanni extends Model
         $query->where('statut', 'applique');
     }
 
-    /** Ce que le réseau a le droit de relever : nos propres bannissements appliqués, jamais ceux d'un pair. */
+    /**
+     * Ce que le réseau a le droit de relever : nos propres bannissements appliqués, jamais ceux d'un pair.
+     *
+     * @param  Builder<TexteBanni>  $query
+     */
     public function scopePublicsPourLeReseau(Builder $query): void
     {
         $query->where('statut', 'applique')->where('origine', 'local');

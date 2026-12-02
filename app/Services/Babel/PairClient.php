@@ -21,13 +21,19 @@ final class PairClient
 {
     public const DELAI_SECONDES = 2;
 
-    /** @return array<mixed> le JSON décodé de la réponse 2xx */
+    /**
+     * @param  array<string, mixed>  $query
+     * @return array<mixed> le JSON décodé de la réponse 2xx
+     */
     public function get(Bibliotheque $pair, string $chemin, array $query = []): array
     {
         return $this->appeler($pair, fn () => $this->requete($pair)->get($this->url($pair, $chemin), $query));
     }
 
-    /** @return array<mixed> */
+    /**
+     * @param  array<string, mixed>  $corps
+     * @return array<mixed>
+     */
     public function post(Bibliotheque $pair, string $chemin, array $corps): array
     {
         return $this->appeler($pair, fn () => $this->requete($pair)->asJson()->post($this->url($pair, $chemin), $corps));
@@ -72,7 +78,10 @@ final class PairClient
         return Http::timeout(self::DELAI_SECONDES)->acceptJson()->withHeaders(['ngrok-skip-browser-warning' => '1'])->withOptions(Tls::options());
     }
 
-    /** @param callable(): Response $appel */
+    /**
+     * @param  callable(): Response  $appel
+     * @return array<mixed>
+     */
     private function appeler(Bibliotheque $pair, callable $appel): array
     {
         if (blank($pair->url)) {

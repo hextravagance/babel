@@ -10,12 +10,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as CompteGithub;
 use Laravel\Socialite\Facades\Socialite;
+use Symfony\Component\HttpFoundation\RedirectResponse as RedirectionExterne;
 use Throwable;
 
 class GithubController extends Controller
 {
-    /** Aller : on envoie le navigateur chez GitHub. */
-    public function redirect(Request $request): RedirectResponse
+    /** Aller : on envoie le navigateur chez GitHub (une redirection vers un autre site, d'où le type Symfony). */
+    public function redirect(Request $request): RedirectionExterne
     {
         // La connexion part-elle du front (?front=1) ? On s'en souviendra au retour.
         // Sinon on range false, ce qui efface la trace d'une tentative précédente.

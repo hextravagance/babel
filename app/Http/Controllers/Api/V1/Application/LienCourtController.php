@@ -18,6 +18,7 @@ use Babel\Moteur\Moteur;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 
 class LienCourtController
@@ -129,7 +130,7 @@ class LienCourtController
         return response()->json(Pagination::liste($requete, $request, fn (LienCourt $l) => Presentation::lienCourt($l)));
     }
 
-    public function destroy(Request $request, string $slug)
+    public function destroy(Request $request, string $slug): Response
     {
         $lien = LienCourt::query()->where('user_id', $request->user()->id)->where('slug', $slug)->first();
         if ($lien === null) {
@@ -142,7 +143,11 @@ class LienCourtController
         return response()->noContent();
     }
 
-    /** Sans compte, le lien expire obligatoirement ; un membre peut le créer sans expiration. */
+    /**
+     * Sans compte, le lien expire obligatoirement ; un membre peut le créer sans expiration.
+     *
+     * @param  array<string, mixed>  $d  les données validées de la demande
+     */
     private function expiration(array $d, bool $membre): ?CarbonImmutable
     {
         $maximum = now()->addDays(max(1, (int) config('bibliotheque.duree_lien_visiteur_jours')));
@@ -191,10 +196,17 @@ class LienCourtController
     /** Une page ou un livre qui contient un texte banni appliqué ne s'ouvre pas pour les autres (404). */
     private function verifierNonBanni(LienCourt $lien): void
     {
+        // Un lien vers une adresse porte toujours sa bibliothèque et son adresse ; sinon, il ne mène nulle part.
+        $bibliotheque = $lien->bibliotheque;
+        $adresse = $lien->adresse;
+        if ($bibliotheque === null || $adresse === null) {
+            throw ErreurApi::une(404, 'ERR_NOT_FOUND', 'slug', "Cette ressource n'existe pas ou n'est pas visible.");
+        }
+
         $adresses = $lien->niveau === 'livre'
-            ? array_map(fn (int $p): string => $lien->adresse.':'.$p, range(1, Moteur::PAGES))
-            : [$lien->adresse];
-        $pages = array_map(fn (string $a): array => ['bibliotheque' => $lien->bibliotheque, 'adresse' => $a], $adresses);
+            ? array_map(fn (int $p): string => $adresse.':'.$p, range(1, Moteur::PAGES))
+            : [$adresse];
+        $pages = array_map(fn (string $a): array => ['bibliotheque' => $bibliotheque, 'adresse' => $a], $adresses);
 
         if (count($this->filtre->filtrerPages($pages)) !== count($pages)) {
             throw ErreurApi::une(404, 'ERR_NOT_FOUND', 'slug', "Cette ressource n'existe pas ou n'est pas visible.");

@@ -13,6 +13,7 @@ use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class MaCollectionController
@@ -79,7 +80,7 @@ class MaCollectionController
         return response()->json($this->vue($collection));
     }
 
-    public function destroy(Request $request, string $id)
+    public function destroy(Request $request, string $id): Response
     {
         $collection = $this->trouver($request, $id);
 
@@ -149,8 +150,10 @@ class MaCollectionController
             $anciennes = $collection->pages()->get()->groupBy(fn ($p) => $p->bibliotheque."\0".$p->adresse);
             $collection->pages()->delete();
             foreach ($pages as $i => $page) {
+                // La même page peut revenir plusieurs fois : chaque occurrence reprend l'état d'une ancienne
                 $ancienne = $anciennes->get($page['bibliotheque']."\0".$page['adresse'])?->shift();
-                CollectionPage::create($page + ['collection_id' => $collection->id, 'position' => $i + 1, 'a_convertir' => $ancienne?->a_convertir ?? false]);
+                $aConvertir = $ancienne instanceof CollectionPage && $ancienne->a_convertir;
+                CollectionPage::create($page + ['collection_id' => $collection->id, 'position' => $i + 1, 'a_convertir' => $aConvertir]);
             }
             $collection->touch();
         });
@@ -177,6 +180,7 @@ class MaCollectionController
         return response()->json($this->vue($collection));
     }
 
+    /** @return array<string, mixed> */
     private function vue(Collection $collection): array
     {
         return Presentation::maCollection($collection->refresh()->load('pages'), $this->filtre);

@@ -9,6 +9,7 @@ use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -65,7 +66,7 @@ class MoiController
     }
 
     /** M10 : supprime le compte et ses données ; ses signalements restent, sans auteur. */
-    public function destroy(Request $request)
+    public function destroy(Request $request): Response
     {
         /** @var User $user */
         $user = $request->user();

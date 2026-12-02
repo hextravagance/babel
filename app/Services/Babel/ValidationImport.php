@@ -132,7 +132,10 @@ final class ValidationImport
         return $this->erreurs;
     }
 
-    /** @param list<string> $cles */
+    /**
+     * @param  array<mixed>  $donnees
+     * @param  list<string>  $cles
+     */
     private function objet(array $donnees, string $prefixe, array $cles): void
     {
         foreach ($cles as $cle) {
@@ -157,7 +160,7 @@ final class ValidationImport
         return false;
     }
 
-    /** @param callable(array, string): void $element */
+    /** @param callable(array<mixed>, string): void $element */
     private function liste(mixed $valeur, string $champ, callable $element): void
     {
         if (! is_array($valeur) || ! array_is_list($valeur)) {

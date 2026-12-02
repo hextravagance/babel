@@ -16,7 +16,8 @@ final class Pagination
      * Un lot d'une requête : { lot, taille, total, elements }.
      *
      * @param \Illuminate\Database\Eloquent\Builder<*> $requete
-     * @param  callable(mixed): array  $vers
+     * @param  callable(mixed): array<string, mixed>  $vers
+     * @return array{lot: int, taille: int, total: int, elements: list<array<string, mixed>>}
      */
     public static function liste(Builder $requete, Request $request, callable $vers): array
     {
@@ -26,7 +27,7 @@ final class Pagination
             'lot' => $lot,
             'taille' => $taille,
             'total' => (clone $requete)->count(),
-            'elements' => $requete->forPage($lot, $taille)->get()->map($vers)->values()->all(),
+            'elements' => array_values($requete->forPage($lot, $taille)->get()->map($vers)->all()),
         ];
     }
 

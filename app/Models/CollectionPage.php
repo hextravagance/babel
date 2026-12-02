@@ -6,6 +6,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property int $collection_id
+ * @property int $position
+ * @property string $bibliotheque
+ * @property string $adresse
+ * @property bool $a_convertir
+ */
 #[Fillable(['collection_id', 'position', 'bibliotheque', 'adresse', 'a_convertir'])]
 class CollectionPage extends Model
 {

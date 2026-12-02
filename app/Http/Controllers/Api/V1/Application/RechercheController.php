@@ -89,6 +89,7 @@ class RechercheController
         return response()->json($etat);
     }
 
+    /** @param array{texte_normalise: string, mode: string, adresse: string} $resultat */
     private function enregistrer(Request $request, array $resultat, string $portee): void
     {
         $user = $request->user('sanctum');

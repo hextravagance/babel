@@ -21,6 +21,7 @@ final class Presentation
         return $date === null ? null : CarbonImmutable::instance($date)->toIso8601String();
     }
 
+    /** @return array<string, mixed> */
     public static function utilisateur(User $u): array
     {
         return [
@@ -32,6 +33,7 @@ final class Presentation
         ];
     }
 
+    /** @return array<string, mixed> */
     public static function marquePage(MarquePage $m): array
     {
         return [
@@ -44,7 +46,11 @@ final class Presentation
         ];
     }
 
-    /** `$auteur` : le membre qui consulte, pour est_a_moi. L'annotation doit avoir sa relation user chargée. */
+    /**
+     * `$lecteur` : le membre qui consulte, pour est_a_moi. L'annotation doit avoir sa relation user chargée.
+     *
+     * @return array<string, mixed>
+     */
     public static function annotation(Annotation $a, ?User $lecteur, FiltreTextesBannis $filtre, ?bool $pageMarquee = null): array
     {
         return [
@@ -62,6 +68,7 @@ final class Presentation
         ];
     }
 
+    /** @return array<string, mixed> */
     public static function maCollection(Collection $c, FiltreTextesBannis $filtre, bool $avecPages = true): array
     {
         $pages = $c->pages;
@@ -90,6 +97,7 @@ final class Presentation
     }
 
     /** La cible d'un lien court, dans la forme de CibleLienCourt. */
+    /** @return array<string, mixed> */
     public static function cibleLien(LienCourt $l): array
     {
         return $l->type === 'collection'
@@ -97,6 +105,7 @@ final class Presentation
             : ['type' => 'adresse', 'bibliotheque' => $l->bibliotheque, 'adresse' => $l->adresse, 'niveau' => $l->niveau];
     }
 
+    /** @return array<string, mixed> */
     public static function lienCourt(LienCourt $l): array
     {
         return [
@@ -109,6 +118,7 @@ final class Presentation
         ];
     }
 
+    /** @return array<string, mixed> */
     public static function signalement(Signalement $s): array
     {
         return [
@@ -120,6 +130,7 @@ final class Presentation
         ];
     }
 
+    /** @return array<string, mixed> */
     public static function recherche(Recherche $r): array
     {
         return [
@@ -131,6 +142,7 @@ final class Presentation
         ];
     }
 
+    /** @return array<string, mixed> */
     public static function vote(Vote $v): array
     {
         return [

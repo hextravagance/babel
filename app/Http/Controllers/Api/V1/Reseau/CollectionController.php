@@ -65,13 +65,15 @@ class CollectionController
      */
     private function pagesMontrees(Collection $collection): array
     {
-        return $collection->pages
-            ->reject(fn ($p): bool => $this->filtre->estMarquee($p->bibliotheque, $p->adresse))
-            ->values()
-            ->all();
+        return array_values($collection->pages
+            ->reject(fn (CollectionPage $p): bool => $this->filtre->estMarquee($p->bibliotheque, $p->adresse))
+            ->all());
     }
 
-    /** @param list<CollectionPage> $pages */
+    /**
+     * @param  list<CollectionPage>  $pages
+     * @return array<string, mixed>
+     */
     private function resume(Collection $c, array $pages): array
     {
         return [

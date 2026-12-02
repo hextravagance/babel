@@ -42,7 +42,8 @@ class ConvertirAdresses
             }
 
             try {
-                $textes = $pairs->lire($pair, $groupe->pluck('adresse')->unique()->values()->all());
+                $adresses = array_values(array_unique($groupe->map(fn (MarquePage|Annotation|CollectionPage $e): string => $e->adresse)->all()));
+                $textes = $pairs->lire($pair, $adresses);
             } catch (ErreurApi) {
                 continue; // pair injoignable ou occupé : une prochaine tentative
             }

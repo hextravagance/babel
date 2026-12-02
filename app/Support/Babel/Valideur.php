@@ -45,7 +45,11 @@ final class Valideur
         return self::analyser($adresse, avecPage: false);
     }
 
-    /** Vrai si toutes les erreurs sont des ERR_OUT_OF_BOUNDS : l'adresse est bien écrite, la page n'existe pas (404). */
+    /**
+     * Vrai si toutes les erreurs sont des ERR_OUT_OF_BOUNDS : l'adresse est bien écrite, la page n'existe pas (404).
+     *
+     * @param  list<array{code: string, champ: string|null, message: string}>  $erreurs
+     */
     public static function seulementHorsLimites(array $erreurs): bool
     {
         foreach ($erreurs as $erreur) {

@@ -128,7 +128,9 @@ class DonneesController
                     'description' => mb_substr($c['description'], 0, 1000),
                     'publique' => false, // elle arrive privée
                 ]);
-                $pages = collect($c['pages'])->sortBy('position')->values();
+                // Les pages reprennent l'ordre de leurs positions d'origine, renumérotées à partir de 1
+                $pages = $c['pages'];
+                usort($pages, fn (array $a, array $b): int => $a['position'] <=> $b['position']);
                 foreach ($pages as $i => $p) {
                     $etranger = $p['bibliotheque'] !== $local;
                     CollectionPage::create(['collection_id' => $collection->id, 'position' => $i + 1,

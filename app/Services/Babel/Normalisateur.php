@@ -42,7 +42,7 @@ final class Normalisateur
         // Décomposition (NFD) puis retrait des diacritiques : é → e, ç → c.
         if (class_exists(\Normalizer::class)) {
             $decompose = \Normalizer::normalize($texte, \Normalizer::FORM_D);
-            if ($decompose !== false) {
+            if (is_string($decompose)) { // false si le texte ne peut pas être décomposé
                 $texte = preg_replace('/\p{Mn}+/u', '', $decompose) ?? $texte;
             }
         }

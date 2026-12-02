@@ -8,6 +8,7 @@ use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController
@@ -54,13 +55,14 @@ class AuthController
     }
 
     /** M1 : révoque le jeton utilisé pour cet appel. */
-    public function deconnexion(Request $request)
+    public function deconnexion(Request $request): Response
     {
         $request->user()->currentAccessToken()->delete();
 
         return response()->noContent();
     }
 
+    /** @return array{jeton: string, type: string, utilisateur: array<string, mixed>} */
     private function session(User $user): array
     {
         return [
