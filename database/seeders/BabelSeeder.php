@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Adresse;
 use App\Models\Collection;
 use App\Models\CollectionPage;
 use App\Models\User;
@@ -23,7 +24,7 @@ class BabelSeeder extends Seeder
 
         $collection = Collection::firstOrCreate(
             ['user_id' => $membre->id, 'nom' => 'Les premières pages'],
-            ['description' => 'Le tout début de la bibliothèque.', 'publique' => true, 'masquee' => false],
+            ['description' => 'Le tout début de la bibliothèque.', 'publique' => true],
         );
 
         if ($collection->pages()->doesntExist()) {
@@ -31,8 +32,7 @@ class BabelSeeder extends Seeder
                 CollectionPage::create([
                     'collection_id' => $collection->id,
                     'position' => $i + 1,
-                    'bibliotheque' => (string) config('bibliotheque.identifiant'),
-                    'adresse' => $adresse,
+                    'adresse_id' => Adresse::enregistrer((string) config('bibliotheque.identifiant'), $adresse)->id,
                 ]);
             }
         }

@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Le compte d'administration (mot de passe : password), seul à ouvrir /admin
-        User::factory()->create([
+        User::factory()->admin()->create([
             'name' => 'Administrateur',
             'email' => 'admin@cineclub.test',
         ]);

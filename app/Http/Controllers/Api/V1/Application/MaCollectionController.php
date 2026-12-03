@@ -4,10 +4,9 @@ namespace App\Http\Controllers\Api\V1\Application;
 
 use App\Exceptions\ErreurApi;
 use App\Http\Controllers\Api\V1\Reseau\Pagination;
+use App\Models\Adresse;
 use App\Models\Collection;
 use App\Models\CollectionPage;
-use App\Models\Signalement;
-use App\Services\Babel\FiltreTextesBannis;
 use App\Support\Babel\Adresses;
 use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;
@@ -18,10 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 class MaCollectionController
 {
-    public function __construct(
-        private readonly Adresses $adresses,
-        private readonly FiltreTextesBannis $filtre,
-    ) {}
+    public function __construct(private readonly Adresses $adresses) {}
 
     /** M4 : publiques et privées, de la plus récemment modifiée à la plus ancienne. */
     public function index(Request $request): JsonResponse
@@ -29,7 +25,7 @@ class MaCollectionController
         $requete = $request->user()->collections()->with('pages')
             ->orderByDesc('updated_at')->orderByDesc('id');
 
-        return response()->json(Pagination::liste($requete, $request, fn (Collection $c) => Presentation::maCollection($c, $this->filtre, avecPages: false)));
+        return response()->json(Pagination::liste($requete, $request, fn (Collection $c) => Presentation::maCollection($c, avecPages: false)));
     }
 
     /** M4, M5 : crée une collection vide, privée par défaut. */
@@ -84,11 +80,8 @@ class MaCollectionController
     {
         $collection = $this->trouver($request, $id, 'delete');
 
-        DB::transaction(function () use ($collection) {
-            // Les liens courts partent avec elle (clé étrangère) ; les signalements qui la visent aussi.
-            Signalement::query()->where('cible_type', 'collection')->where('cible_id', (string) $collection->id)->delete();
-            $collection->delete();
-        });
+        // Ses pages, ses liens courts et les signalements qui la visent partent avec elle (clés étrangères).
+        $collection->delete();
 
         return response()->noContent();
     }
@@ -104,9 +97,9 @@ class MaCollectionController
         ]);
 
         $this->adresses->validerPage($d['adresse']);
-        $bibliotheque = $this->adresses->bibliotheque($d['bibliotheque'] ?? null);
+        $adresse = Adresse::enregistrer($this->adresses->bibliotheque($d['bibliotheque'] ?? null), $d['adresse']);
 
-        DB::transaction(function () use ($collection, $d, $bibliotheque) {
+        DB::transaction(function () use ($collection, $d, $adresse) {
             $nombre = $collection->pages()->count();
             $position = $d['position'] ?? $nombre + 1;
             if ($position > $nombre + 1) {
@@ -120,8 +113,7 @@ class MaCollectionController
             CollectionPage::create([
                 'collection_id' => $collection->id,
                 'position' => $position,
-                'bibliotheque' => $bibliotheque,
-                'adresse' => $d['adresse'],
+                'adresse_id' => $adresse->id,
             ]);
             $collection->touch();
         });
@@ -143,17 +135,17 @@ class MaCollectionController
         $pages = [];
         foreach ($d['pages'] as $page) {
             $this->adresses->validerPage($page['adresse']);
-            $pages[] = ['bibliotheque' => $this->adresses->bibliotheque($page['bibliotheque'] ?? null), 'adresse' => $page['adresse']];
+            $pages[] = Adresse::enregistrer($this->adresses->bibliotheque($page['bibliotheque'] ?? null), $page['adresse']);
         }
 
         DB::transaction(function () use ($collection, $pages) {
-            $anciennes = $collection->pages()->get()->groupBy(fn ($p) => $p->bibliotheque."\0".$p->adresse);
+            $anciennes = $collection->pages()->get()->groupBy('adresse_id');
             $collection->pages()->delete();
-            foreach ($pages as $i => $page) {
+            foreach ($pages as $i => $adresse) {
                 // La même page peut revenir plusieurs fois : chaque occurrence reprend l'état d'une ancienne
-                $ancienne = $anciennes->get($page['bibliotheque']."\0".$page['adresse'])?->shift();
+                $ancienne = $anciennes->get($adresse->id)?->shift();
                 $aConvertir = $ancienne instanceof CollectionPage && $ancienne->a_convertir;
-                CollectionPage::create($page + ['collection_id' => $collection->id, 'position' => $i + 1, 'a_convertir' => $aConvertir]);
+                CollectionPage::create(['collection_id' => $collection->id, 'position' => $i + 1, 'adresse_id' => $adresse->id, 'a_convertir' => $aConvertir]);
             }
             $collection->touch();
         });
@@ -183,7 +175,7 @@ class MaCollectionController
     /** @return array<string, mixed> */
     private function vue(Collection $collection): array
     {
-        return Presentation::maCollection($collection->refresh()->load('pages'), $this->filtre);
+        return Presentation::maCollection($collection->refresh()->load('pages'));
     }
 
     /**

@@ -2,17 +2,23 @@
 
 namespace App\Support\Babel;
 
+use App\Models\Adresse;
 use App\Models\MarquePage;
 use App\Models\Vote;
 
-/** Le score d'une page : somme des votes (+1 / -1) et nombre de marque-pages de nos membres. */
+/**
+ * Le score d'une page : somme des votes (+1 / -1) et nombre de marque-pages de nos membres. Un total
+ * anonyme, calculé à la demande, jamais stocké (règle 10).
+ */
 final class Score
 {
-    public static function de(string $bibliotheque, string $adresse): int
+    public static function de(?Adresse $adresse): int
     {
-        $votes = (int) Vote::query()->where('bibliotheque', $bibliotheque)->where('adresse', $adresse)->sum('valeur');
-        $marques = MarquePage::query()->where('bibliotheque', $bibliotheque)->where('adresse', $adresse)->count();
+        if ($adresse === null) {
+            return 0; // personne ne l'a encore désignée
+        }
 
-        return $votes + $marques;
+        return (int) Vote::query()->where('adresse_id', $adresse->id)->sum('valeur')
+            + MarquePage::query()->where('adresse_id', $adresse->id)->count();
     }
 }

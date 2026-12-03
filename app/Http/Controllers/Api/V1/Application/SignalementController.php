@@ -27,13 +27,13 @@ class SignalementController
         $type = $d['cible']['type'];
         $id = $d['cible']['id'];
 
-        $existe = match ($type) {
-            'annotation' => ctype_digit($id) && Annotation::query()->where('id', $id)->where('est_publique', true)->where('masquee', false)->exists(),
-            'collection' => ctype_digit($id) && Collection::query()->visibleDuReseau()->where('id', $id)->exists(),
-            'lien_court' => LienCourt::query()->where('slug', $id)->where('masque', false)->exists(),
-            default => false, // une page ne se signale jamais ; la validation n'accepte que ces trois types
+        $cible = match ($type) {
+            'annotation' => ctype_digit($id) ? Annotation::query()->where('est_publique', true)->whereNull('masque_le')->find($id) : null,
+            'collection' => ctype_digit($id) ? Collection::query()->visibleDuReseau()->find($id) : null,
+            'lien_court' => LienCourt::query()->where('slug', $id)->whereNull('masque_le')->first(),
+            default => null, // une page ne se signale jamais ; la validation n'accepte que ces trois types
         };
-        if (! $existe) {
+        if ($cible === null) {
             throw ErreurApi::introuvable('id');
         }
 
@@ -41,7 +41,7 @@ class SignalementController
 
         // Un membre qui signale deux fois le même contenu reçoit son signalement existant (200).
         if ($membre !== null) {
-            $existant = $membre->signalements()->where('cible_type', $type)->where('cible_id', $id)->first();
+            $existant = $membre->signalements()->where(Signalement::TYPES[$type], $cible->getKey())->first();
             if ($existant !== null) {
                 return response()->json(Presentation::signalement($existant));
             }
@@ -49,8 +49,7 @@ class SignalementController
 
         $signalement = Signalement::create([
             'user_id' => $membre?->id,
-            'cible_type' => $type,
-            'cible_id' => $id,
+            Signalement::TYPES[$type] => $cible->getKey(),
             'motif' => $d['motif'],
         ])->refresh();
 
@@ -59,7 +58,8 @@ class SignalementController
 
     public function index(Request $request): JsonResponse
     {
-        $requete = $request->user()->signalements()->orderByDesc('created_at')->orderByDesc('id');
+        $requete = $request->user()->signalements()->with(['annotation', 'collection', 'lienCourt'])
+            ->orderByDesc('created_at')->orderByDesc('id');
 
         return response()->json(Pagination::liste($requete, $request, fn (Signalement $s) => Presentation::signalement($s)));
     }

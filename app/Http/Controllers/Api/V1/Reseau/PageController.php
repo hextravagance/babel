@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Reseau;
 
 use App\Exceptions\ErreurApi;
+use App\Models\ActiviteJour;
 use Babel\Moteur\Erreur\ErreurMoteur;
 use Babel\Moteur\Moteur;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +19,8 @@ class PageController
         } catch (ErreurMoteur $e) {
             throw ErreurApi::depuisMoteur($e);
         }
+
+        ActiviteJour::compter('pages_lues');
 
         return response()->json([
             'bibliotheque' => config('bibliotheque.identifiant'),
@@ -46,6 +49,8 @@ class PageController
                 $elements[] = ['adresse' => $adresse, 'texte' => null, 'erreurs' => $e->versTableau()];
             }
         }
+
+        ActiviteJour::compter('pages_lues', count(array_filter($elements, fn (array $e): bool => $e['texte'] !== null)));
 
         return response()->json([
             'bibliotheque' => config('bibliotheque.identifiant'),

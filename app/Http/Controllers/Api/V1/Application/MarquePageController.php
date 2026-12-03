@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Application;
 
 use App\Exceptions\ErreurApi;
 use App\Http\Controllers\Api\V1\Reseau\Pagination;
+use App\Models\Adresse;
 use App\Models\MarquePage;
 use App\Support\Babel\Adresses;
 use App\Support\Babel\Entree;
@@ -26,7 +27,7 @@ class MarquePageController
             if (! is_string($bibliotheque) || preg_match('/^[a-z0-9][a-z0-9-]{1,31}$/', $bibliotheque) !== 1) {
                 throw ErreurApi::parametreInvalide('bibliotheque', "L'identifiant de bibliothèque est mal écrit.");
             }
-            $requete->where('bibliotheque', $bibliotheque);
+            $requete->whereHas('adresse.bibliotheque', fn ($q) => $q->where('identifiant', $bibliotheque));
         }
 
         $livre = $request->query('livre');
@@ -34,7 +35,8 @@ class MarquePageController
             if (! is_string($livre) || str_contains($livre, ':') || preg_match('/^[0-9a-z-]+$/', $livre) !== 1) {
                 throw ErreurApi::parametreInvalide('livre', "Le livre doit être une adresse sans ':<page>'.");
             }
-            $requete->where('adresse', 'like', $livre.':%');
+            // Tous les marque-pages d'un livre, sans index sur l'hexagone (règle 3)
+            $requete->whereHas('adresse', fn ($q) => $q->where('empreinte_livre', Adresse::empreinteDe($livre)));
         }
 
         return response()->json(Pagination::liste($requete, $request, fn (MarquePage $m) => Presentation::marquePage($m)));
@@ -52,16 +54,14 @@ class MarquePageController
         $this->adresses->validerPage($d['adresse']);
         $bibliotheque = $this->adresses->bibliotheque($d['bibliotheque'] ?? null);
 
-        $existe = $request->user()->marquePages()
-            ->where('bibliotheque', $bibliotheque)->where('adresse', $d['adresse'])->exists();
-        if ($existe) {
+        $adresse = Adresse::enregistrer($bibliotheque, $d['adresse']);
+        if ($request->user()->marquePages()->where('adresse_id', $adresse->id)->exists()) {
             throw ErreurApi::une(409, 'ERR_ALREADY_EXISTS', 'adresse', 'Cette page est déjà dans vos marque-pages.');
         }
 
         $marque = MarquePage::create([
             'user_id' => $request->user()->id,
-            'bibliotheque' => $bibliotheque,
-            'adresse' => $d['adresse'],
+            'adresse_id' => $adresse->id,
             'titre' => $d['titre'] ?? null,
         ])->refresh();
 

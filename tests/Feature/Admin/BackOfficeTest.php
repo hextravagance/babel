@@ -4,6 +4,7 @@ use App\Filament\Pages\Reglages;
 use App\Filament\Resources\Comptes\Pages\ManageComptes;
 use App\Filament\Resources\Signalements\Pages\ManageSignalements;
 use App\Filament\Resources\TextesBannis\Pages\ManageTextesBannis;
+use App\Models\Adresse;
 use App\Models\Annotation;
 use App\Models\Bibliotheque;
 use App\Models\Collection;
@@ -30,12 +31,12 @@ beforeEach(function () {
     ]);
     app()->forgetInstance(Moteur::class);
 
-    $this->admin = User::factory()->create(['email' => 'admin@cineclub.test']);
+    $this->admin = User::factory()->admin()->create();
     Filament::setCurrentPanel('admin');
 });
 
-it('ouvre le back-office à l\'administrateur seul', function () {
-    $membre = User::factory()->create();
+it('ouvre le back-office à l\'administrateur seul : c\'est son rôle qui compte, pas son email', function () {
+    $membre = User::factory()->create(['email' => 'admin@cineclub.test']);
 
     $this->actingAs($membre)->get('/admin/comptes')->assertForbidden();
 
@@ -80,9 +81,9 @@ it('ne propose pas de suspendre l\'administrateur', function () {
 
 it('masque une annotation signalée, puis la rétablit', function () {
     $auteur = User::factory()->create();
-    $annotation = Annotation::create(['user_id' => $auteur->id, 'bibliotheque' => 'exemple', 'adresse' => '0-w1-s1-v1:1', 'contenu' => 'Propos déplacés', 'est_publique' => true]);
-    $s1 = Signalement::create(['cible_type' => 'annotation', 'cible_id' => (string) $annotation->id, 'motif' => 'Insultant', 'statut' => 'en_attente']);
-    $s2 = Signalement::create(['cible_type' => 'annotation', 'cible_id' => (string) $annotation->id, 'motif' => 'Aussi', 'statut' => 'en_attente']);
+    $annotation = Annotation::create(['user_id' => $auteur->id, 'adresse_id' => Adresse::enregistrer('exemple', '0-w1-s1-v1:1')->id, 'contenu' => 'Propos déplacés', 'est_publique' => true]);
+    $s1 = Signalement::create(['annotation_id' => $annotation->id, 'motif' => 'Insultant']);
+    $s2 = Signalement::create(['annotation_id' => $annotation->id, 'motif' => 'Aussi']);
 
     $this->actingAs($this->admin);
     Livewire::test(ManageSignalements::class)
@@ -90,8 +91,10 @@ it('masque une annotation signalée, puis la rétablit', function () {
         ->callAction(TestAction::make('masquer')->table($s1))
         ->assertNotified('Contenu masqué');
 
-    expect($annotation->refresh()->masquee)->toBeTrue();
-    expect($s1->refresh()->statut)->toBe('traite')->and($s2->refresh()->statut)->toBe('traite');
+    // Masquer, c'est dater ; le signalement garde qui a décidé, et quand (règle 14)
+    expect($annotation->refresh()->masque_le)->not->toBeNull();
+    expect($s1->refresh()->statut)->toBe('traite')->and($s2->refresh()->statut)->toBe('traite')
+        ->and($s1->traite_par_id)->toBe($this->admin->id)->and($s2->traite_le)->not->toBeNull();
 
     // Le public ne la voit plus ; on ne peut plus la signaler
     app('auth')->forgetGuards();
@@ -101,25 +104,26 @@ it('masque une annotation signalée, puis la rétablit', function () {
     Livewire::test(ManageSignalements::class)
         ->filterTable('statut', 'traite')
         ->callAction(TestAction::make('retablir')->table($s1));
-    expect($annotation->refresh()->masquee)->toBeFalse();
+    expect($annotation->refresh()->masque_le)->toBeNull();
 });
 
 it('masque une collection ou un lien court signalé, et rejette un signalement sans toucher au contenu', function () {
     $auteur = User::factory()->create();
     $collection = Collection::create(['user_id' => $auteur->id, 'nom' => 'Publique', 'description' => '', 'publique' => true]);
-    $lien = LienCourt::create(['slug' => 'abcd1234', 'type' => 'adresse', 'bibliotheque' => 'exemple', 'adresse' => '0-w1-s1-v1:1', 'niveau' => 'page']);
-    $surCollection = Signalement::create(['cible_type' => 'collection', 'cible_id' => (string) $collection->id, 'motif' => 'm', 'statut' => 'en_attente']);
-    $surLien = Signalement::create(['cible_type' => 'lien_court', 'cible_id' => 'abcd1234', 'motif' => 'm', 'statut' => 'en_attente']);
-    $rejete = Signalement::create(['cible_type' => 'collection', 'cible_id' => (string) $collection->id, 'motif' => 'faux', 'statut' => 'en_attente']);
+    $lien = LienCourt::create(['slug' => 'abcd1234', 'adresse_id' => Adresse::enregistrer('exemple', '0-w1-s1-v1:1')->id]);
+    $surCollection = Signalement::create(['collection_id' => $collection->id, 'motif' => 'm']);
+    $surLien = Signalement::create(['lien_court_id' => $lien->id, 'motif' => 'm']);
+    $rejete = Signalement::create(['collection_id' => $collection->id, 'motif' => 'faux']);
 
     $this->actingAs($this->admin);
     Livewire::test(ManageSignalements::class)->callAction(TestAction::make('rejeter')->table($rejete));
-    expect($rejete->refresh()->statut)->toBe('rejete')->and($collection->refresh()->masquee)->toBeFalse();
+    expect($rejete->refresh()->statut)->toBe('rejete')->and($rejete->traite_par_id)->toBe($this->admin->id)
+        ->and($collection->refresh()->masque_le)->toBeNull();
 
     Livewire::test(ManageSignalements::class)->callAction(TestAction::make('masquer')->table($surCollection));
     Livewire::test(ManageSignalements::class)->callAction(TestAction::make('masquer')->table($surLien));
 
-    expect($collection->refresh()->masquee)->toBeTrue()->and($lien->refresh()->masque)->toBeTrue();
+    expect($collection->refresh()->masque_le)->not->toBeNull()->and($lien->refresh()->masque_le)->not->toBeNull();
     $this->getJson('/api/v1/collections/'.$collection->id)->assertNotFound();
     $this->getJson('/api/v1/app/liens-courts/abcd1234')->assertNotFound();
 });
@@ -135,7 +139,8 @@ it('bannit un texte normalisé, appliqué et publié au réseau', function () {
     $texte = TexteBanni::first();
     expect($texte->texte)->toBe('ou est passe l ete')
         ->and($texte->empreinte)->toBe(hash('sha256', 'ou est passe l ete'))
-        ->and([$texte->origine, $texte->statut, $texte->motif])->toBe(['local', 'applique', 'Démonstration']);
+        ->and([$texte->estDIci(), $texte->statut, $texte->motif])->toBe([true, 'applique', 'Démonstration'])
+        ->and($texte->decide_le)->not->toBeNull();
 
     $this->getJson('/api/v1/textes-bannis', ['Authorization' => 'Bearer jeton-reseau-de-test'])
         ->assertOk()->assertJsonPath('elements.0.texte', 'ou est passe l ete');
@@ -156,12 +161,12 @@ it('lève un bannissement : il disparaît de la liste publiée au réseau', func
 
     Livewire::test(ManageTextesBannis::class)->callAction(TestAction::make('lever')->table($texte));
 
-    expect($texte->refresh()->statut)->toBe('rejete');
+    expect($texte->refresh()->statut)->toBe('rejete')->and($texte->decide_le)->not->toBeNull();
     $this->getJson('/api/v1/textes-bannis', ['Authorization' => 'Bearer jeton-reseau-de-test'])->assertJsonPath('elements', []);
 });
 
 it('relève les textes bannis des pairs (proposés), puis l\'administrateur décide de les appliquer', function () {
-    Bibliotheque::create(['identifiant' => 'voisine', 'nom' => 'Voisine', 'url' => 'http://voisine.test', 'etat' => 'en_ligne']);
+    $voisine = Bibliotheque::create(['identifiant' => 'voisine', 'nom' => 'Voisine', 'url' => 'http://voisine.test', 'etat' => 'en_ligne']);
     Bibliotheque::create(['identifiant' => 'eteinte', 'nom' => 'Éteinte', 'url' => 'http://eteinte.test', 'etat' => 'en_ligne']);
     Http::fake([
         'voisine.test/*' => Http::response(['elements' => [
@@ -177,11 +182,11 @@ it('relève les textes bannis des pairs (proposés), puis l\'administrateur déc
 
     Http::assertSent(fn ($r) => str_contains($r->url(), 'voisine.test/api/v1/textes-bannis') && $r->hasHeader('Authorization', 'Bearer jeton-reseau-de-test'));
     $releve = TexteBanni::sole();
-    expect([$releve->texte, $releve->origine, $releve->statut, $releve->motif])->toBe(['texte de la voisine', 'pair', 'propose', 'spam']);
+    expect([$releve->texte, $releve->origine_id, $releve->statut, $releve->motif, $releve->decide_le])->toBe(['texte de la voisine', $voisine->id, 'propose', 'spam', null]);
 
     // Un texte relevé chez un pair n'est jamais republié, même appliqué chez nous
     Livewire::test(ManageTextesBannis::class)->callAction(TestAction::make('appliquer')->table($releve));
-    expect($releve->refresh()->statut)->toBe('applique');
+    expect($releve->refresh()->statut)->toBe('applique')->and($releve->decide_le)->not->toBeNull();
     $this->getJson('/api/v1/textes-bannis', ['Authorization' => 'Bearer jeton-reseau-de-test'])->assertJsonPath('elements', []);
 
     // Relever deux fois n'ajoute pas de doublon

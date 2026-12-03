@@ -62,7 +62,7 @@ final class Adresses
         }
 
         if (is_string($identifiant) && preg_match('/^[a-z0-9][a-z0-9-]{1,31}$/', $identifiant) === 1
-            && Bibliotheque::query()->where('identifiant', $identifiant)->exists()) {
+            && Bibliotheque::query()->pairs()->whereNotNull('url')->where('identifiant', $identifiant)->exists()) {
             return $identifiant;
         }
 

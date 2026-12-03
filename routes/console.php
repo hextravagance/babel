@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 // La bibliothèque s'annonce à l'annuaire toutes les 5 minutes (php artisan schedule:work en développement).
 // Sans annuaire ni secret configurés, la commande échoue proprement et n'envoie rien.
 Schedule::command('babel:annoncer')->everyFiveMinutes()->withoutOverlapping();
+
+// Règle 18 : les adresses d'ailleurs pas encore vérifiées contre nos textes bannis sont relues chez leur pair.
+Schedule::command('babel:marquer')->everyFiveMinutes()->withoutOverlapping();

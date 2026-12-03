@@ -5,11 +5,10 @@ namespace App\Http\Controllers\Api\V1\Application;
 use App\Exceptions\ErreurApi;
 use App\Http\Controllers\Api\V1\Reseau\CollectionController;
 use App\Http\Controllers\Api\V1\Reseau\Pagination;
+use App\Models\Adresse;
 use App\Models\Bibliotheque;
 use App\Models\Collection;
 use App\Models\LienCourt;
-use App\Models\Signalement;
-use App\Services\Babel\FiltreTextesBannis;
 use App\Services\Babel\PairClient;
 use App\Support\Babel\Adresses;
 use App\Support\Babel\Entree;
@@ -28,7 +27,6 @@ class LienCourtController
         private readonly Moteur $moteur,
         private readonly Adresses $adresses,
         private readonly PairClient $pairs,
-        private readonly FiltreTextesBannis $filtre,
     ) {}
 
     /** V11 : crée un lien court vers une page, un livre ou une collection. Ouvert aux visiteurs. */
@@ -47,7 +45,7 @@ class LienCourtController
         ]);
 
         $passage = $d['passage'] ?? null;
-        $champs = ['type' => $d['cible']['type'], 'user_id' => $membre?->id, 'passage' => $passage];
+        $champs = ['user_id' => $membre?->id, 'passage' => $passage];
 
         if ($d['cible']['type'] === 'collection') {
             if ($passage !== null) {
@@ -56,7 +54,7 @@ class LienCourtController
             // Une collection publique et non masquée, ou l'une des siennes (la Policy en décide)
             $collection = ctype_digit($d['cible']['id']) ? Collection::query()->find($d['cible']['id']) : null;
             $visible = $collection !== null
-                && (($collection->publique && ! $collection->masquee) || ($membre !== null && $membre->can('view', $collection)));
+                && (($collection->publique && ! $collection->estMasquee()) || ($membre !== null && $membre->can('view', $collection)));
             if (! $visible) {
                 throw ErreurApi::introuvable('id');
             }
@@ -75,7 +73,8 @@ class LienCourtController
                     throw ErreurApi::parametreInvalide('passage', 'Ce passage ne figure pas dans la page.');
                 }
             }
-            $champs += ['bibliotheque' => $bibliotheque, 'adresse' => $adresse, 'niveau' => $niveau];
+            // Un lien vers un livre fait vérifier ses 410 pages contre les textes bannis (règle 18, étape 4)
+            $champs['adresse_id'] = Adresse::enregistrer($bibliotheque, $adresse)->id;
         }
 
         $champs['expire_le'] = $this->expiration($d, $membre !== null);
@@ -87,7 +86,7 @@ class LienCourtController
     /** V12 : résout un lien court et compte une visite. */
     public function show(string $slug): JsonResponse
     {
-        $lien = LienCourt::query()->where('slug', $slug)->where('masque', false)->first();
+        $lien = LienCourt::query()->where('slug', $slug)->whereNull('masque_le')->first();
         if ($lien === null) {
             throw ErreurApi::une(404, 'ERR_NOT_FOUND', 'slug', "Cette ressource n'existe pas ou n'est pas visible.");
         }
@@ -95,7 +94,7 @@ class LienCourtController
             throw ErreurApi::une(410, 'ERR_SHORT_LINK_EXPIRED', 'slug', 'Ce lien a expiré.');
         }
 
-        if ($lien->type === 'collection') {
+        if ($lien->adresse === null) {
             // Même filtrage que GET /collections/{id} ; masquée ou devenue privée, elle répond 404.
             try {
                 $collection = app(CollectionController::class)->show((string) $lien->collection_id)->getData(true);
@@ -104,13 +103,17 @@ class LienCourtController
             }
             $cible = ['type' => 'collection', 'collection' => $collection];
         } else {
-            $this->verifierNonBanni($lien);
+            // Une page ou un livre qui contient un texte banni appliqué ne s'ouvre pas pour les autres (règle 18)
+            if ($lien->adresse->estMarquee()) {
+                throw ErreurApi::une(404, 'ERR_NOT_FOUND', 'slug', "Cette ressource n'existe pas ou n'est pas visible.");
+            }
+            $ecriture = $lien->adresse->ecriture();
             $cible = [
                 'type' => 'adresse',
-                'bibliotheque' => $lien->bibliotheque,
-                'adresse' => $lien->adresse,
-                'niveau' => $lien->niveau,
-                'adresse_a_ouvrir' => $lien->niveau === 'livre' ? $lien->adresse.':1' : $lien->adresse,
+                'bibliotheque' => $lien->adresse->identifiantBibliotheque(),
+                'adresse' => $ecriture,
+                'niveau' => $lien->niveau(),
+                'adresse_a_ouvrir' => $lien->niveau() === 'livre' ? $ecriture.':1' : $ecriture,
             ];
         }
 
@@ -139,7 +142,7 @@ class LienCourtController
             throw ErreurApi::une(404, 'ERR_NOT_FOUND', 'slug', "Cette ressource n'existe pas ou n'est pas visible.");
         }
 
-        Signalement::query()->where('cible_type', 'lien_court')->where('cible_id', $lien->slug)->delete();
+        // Les signalements qui le visent partent avec lui (clé étrangère, règle 13).
         $lien->delete();
 
         return response()->noContent();
@@ -186,32 +189,12 @@ class LienCourtController
             return $this->moteur->lire($adresse);
         }
 
-        $pair = Bibliotheque::query()->where('identifiant', $bibliotheque)->firstOrFail();
+        $pair = Bibliotheque::query()->pairs()->where('identifiant', $bibliotheque)->firstOrFail();
         $texte = $this->pairs->lire($pair, [$adresse])[$adresse] ?? null;
         if ($texte === null) {
             $this->pairs->echec($pair);
         }
 
         return $texte;
-    }
-
-    /** Une page ou un livre qui contient un texte banni appliqué ne s'ouvre pas pour les autres (404). */
-    private function verifierNonBanni(LienCourt $lien): void
-    {
-        // Un lien vers une adresse porte toujours sa bibliothèque et son adresse ; sinon, il ne mène nulle part.
-        $bibliotheque = $lien->bibliotheque;
-        $adresse = $lien->adresse;
-        if ($bibliotheque === null || $adresse === null) {
-            throw ErreurApi::une(404, 'ERR_NOT_FOUND', 'slug', "Cette ressource n'existe pas ou n'est pas visible.");
-        }
-
-        $adresses = $lien->niveau === 'livre'
-            ? array_map(fn (int $p): string => $adresse.':'.$p, range(1, Moteur::PAGES))
-            : [$adresse];
-        $pages = array_map(fn (string $a): array => ['bibliotheque' => $bibliotheque, 'adresse' => $a], $adresses);
-
-        if (count($this->filtre->filtrerPages($pages)) !== count($pages)) {
-            throw ErreurApi::une(404, 'ERR_NOT_FOUND', 'slug', "Cette ressource n'existe pas ou n'est pas visible.");
-        }
     }
 }

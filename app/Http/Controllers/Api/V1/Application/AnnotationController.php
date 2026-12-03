@@ -4,9 +4,8 @@ namespace App\Http\Controllers\Api\V1\Application;
 
 use App\Exceptions\ErreurApi;
 use App\Http\Controllers\Api\V1\Reseau\Pagination;
+use App\Models\Adresse;
 use App\Models\Annotation;
-use App\Models\Signalement;
-use App\Services\Babel\FiltreTextesBannis;
 use App\Support\Babel\Adresses;
 use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;
@@ -16,16 +15,13 @@ use Illuminate\Http\Response;
 
 class AnnotationController
 {
-    public function __construct(
-        private readonly Adresses $adresses,
-        private readonly FiltreTextesBannis $filtre,
-    ) {}
+    public function __construct(private readonly Adresses $adresses) {}
 
     public function index(Request $request): JsonResponse
     {
         $requete = $request->user()->annotations()->with('user')->orderByDesc('created_at')->orderByDesc('id');
 
-        return response()->json(Pagination::liste($requete, $request, fn (Annotation $a) => Presentation::annotation($a, $request->user(), $this->filtre)));
+        return response()->json(Pagination::liste($requete, $request, fn (Annotation $a) => Presentation::annotation($a, $request->user())));
     }
 
     /** M6 : annote une page d'ici ou d'ailleurs, en public ou en privé (2 000 caractères au plus). */
@@ -42,13 +38,12 @@ class AnnotationController
 
         $annotation = Annotation::create([
             'user_id' => $request->user()->id,
-            'bibliotheque' => $this->adresses->bibliotheque($d['bibliotheque'] ?? null),
-            'adresse' => $d['adresse'],
+            'adresse_id' => Adresse::enregistrer($this->adresses->bibliotheque($d['bibliotheque'] ?? null), $d['adresse'])->id,
             'contenu' => $d['contenu'],
             'est_publique' => $d['est_publique'],
         ]);
 
-        return response()->json(Presentation::annotation($annotation->refresh()->load('user'), $request->user(), $this->filtre), 201);
+        return response()->json(Presentation::annotation($annotation->refresh()->load('user'), $request->user()), 201);
     }
 
     public function update(Request $request, string $id): JsonResponse
@@ -64,14 +59,13 @@ class AnnotationController
 
         $annotation->update($d);
 
-        return response()->json(Presentation::annotation($annotation->refresh()->load('user'), $request->user(), $this->filtre));
+        return response()->json(Presentation::annotation($annotation->refresh()->load('user'), $request->user()));
     }
 
     public function destroy(Request $request, string $id): Response
     {
-        $annotation = $this->trouver($request, $id, 'delete');
-        Signalement::query()->where('cible_type', 'annotation')->where('cible_id', (string) $annotation->id)->delete();
-        $annotation->delete();
+        // Les signalements qui la visent partent avec elle (clé étrangère, règle 13).
+        $this->trouver($request, $id, 'delete')->delete();
 
         return response()->noContent();
     }

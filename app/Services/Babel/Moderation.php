@@ -28,22 +28,22 @@ final class Moderation
         $user->forceFill(['suspendu_le' => null])->save();
     }
 
-    /** A4 : masque le contenu signalé ; tous ses signalements en attente sont traités. */
-    public function masquer(Signalement $signalement): void
+    /** A4 : masque le contenu signalé ; tous ses signalements en attente sont traités, par cet administrateur. */
+    public function masquer(Signalement $signalement, User $admin): void
     {
-        $this->changerVisibilite($signalement, masque: true);
+        $this->changerVisibilite($signalement, $admin, masque: true);
     }
 
     /** A4 : rétablit le contenu signalé ; tous ses signalements en attente sont traités. */
-    public function retablir(Signalement $signalement): void
+    public function retablir(Signalement $signalement, User $admin): void
     {
-        $this->changerVisibilite($signalement, masque: false);
+        $this->changerVisibilite($signalement, $admin, masque: false);
     }
 
     /** A4 : le signalement est rejeté, le contenu reste tel quel. */
-    public function rejeter(Signalement $signalement): void
+    public function rejeter(Signalement $signalement, User $admin): void
     {
-        $signalement->forceFill(['statut' => 'rejete'])->save();
+        $signalement->forceFill(['statut' => 'rejete', 'traite_par_id' => $admin->id, 'traite_le' => now()])->save();
     }
 
     /** Ce que l'administrateur lit pour décider : le contenu signalé, en une ligne. */
@@ -54,37 +54,27 @@ final class Moderation
         return match (true) {
             $cible instanceof Annotation => '« '.mb_strimwidth($cible->contenu, 0, 120, '…').' »',
             $cible instanceof Collection => 'Collection « '.$cible->nom.' »',
-            $cible instanceof LienCourt => 'Lien court vers '.($cible->type === 'collection' ? 'la collection '.$cible->collection_id : $cible->adresse),
+            $cible instanceof LienCourt => 'Lien court vers '.($cible->adresse === null ? 'la collection '.$cible->collection_id : $cible->adresse->ecriture()),
             default => '(contenu supprimé)',
         };
     }
 
     public function estMasque(Signalement $signalement): bool
     {
-        $cible = $signalement->cible();
-
-        return match (true) {
-            $cible instanceof Annotation, $cible instanceof Collection => $cible->masquee,
-            $cible instanceof LienCourt => $cible->masque,
-            default => false,
-        };
+        return $signalement->cible()?->masque_le !== null;
     }
 
-    private function changerVisibilite(Signalement $signalement, bool $masque): void
+    /** Masquer, c'est dater ; rétablir, c'est remettre la date à nul. Le signalement garde qui a décidé, et quand (règle 14). */
+    private function changerVisibilite(Signalement $signalement, User $admin, bool $masque): void
     {
-        DB::transaction(function () use ($signalement, $masque) {
-            $cible = $signalement->cible();
-            if ($cible instanceof LienCourt) {
-                $cible->forceFill(['masque' => $masque])->save();
-            } elseif ($cible !== null) {
-                $cible->forceFill(['masquee' => $masque])->save();
-            }
+        DB::transaction(function () use ($signalement, $admin, $masque) {
+            $signalement->cible()?->forceFill(['masque_le' => $masque ? now() : null])->save();
 
+            $colonne = Signalement::TYPES[$signalement->type()];
             Signalement::query()
-                ->where('cible_type', $signalement->cible_type)
-                ->where('cible_id', $signalement->cible_id)
+                ->where($colonne, $signalement->getAttribute($colonne))
                 ->where(fn ($q) => $q->where('statut', 'en_attente')->orWhere('id', $signalement->id))
-                ->update(['statut' => 'traite']);
+                ->update(['statut' => 'traite', 'traite_par_id' => $admin->id, 'traite_le' => now()]);
         });
     }
 }

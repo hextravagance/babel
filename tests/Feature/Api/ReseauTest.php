@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Adresse;
+use App\Models\Bibliotheque;
 use App\Models\Collection;
 use App\Models\CollectionPage;
 use App\Models\MarquePage;
@@ -207,17 +209,19 @@ it('ne laisse jamais sortir ERR_INVALID_ALPHABET', function () {
 
 // --- GET /collections et /collections/{id} --------------------------------------------
 
-function collectionPublique(array $attrs = [], array $pages = []): Collection
+function collectionPublique(array $attrs = [], array $pages = [], bool $masquee = false): Collection
 {
     $c = Collection::create($attrs + [
         'user_id' => User::factory()->create()->id,
         'nom' => 'Les premières pages',
         'description' => 'Le tout début de la bibliothèque.',
         'publique' => true,
-        'masquee' => false,
     ]);
+    if ($masquee) {
+        $c->forceFill(['masque_le' => now()])->save();
+    }
     foreach ($pages as $i => $adresse) {
-        CollectionPage::create(['collection_id' => $c->id, 'position' => $i + 1, 'bibliotheque' => 'exemple', 'adresse' => $adresse]);
+        CollectionPage::create(['collection_id' => $c->id, 'position' => $i + 1, 'adresse_id' => Adresse::enregistrer('exemple', $adresse)->id]);
     }
 
     return $c;
@@ -228,7 +232,7 @@ it('liste les collections publiques, non masquées, dans la forme du contrat', f
     $ancienne->forceFill(['updated_at' => now()->subDay()])->saveQuietly();
     $recente = collectionPublique(['nom' => 'Récente', 'description' => ''], ['0-w1-s1-v1:1', '0-w1-s1-v1:2']);
     collectionPublique(['nom' => 'Privée', 'publique' => false]);
-    collectionPublique(['nom' => 'Masquée', 'masquee' => true]);
+    collectionPublique(['nom' => 'Masquée'], masquee: true);
 
     $r = $this->getJson('/api/v1/collections')->assertOk();
 
@@ -274,7 +278,7 @@ it('lit une collection avec ses pages dans l\'ordre', function () {
 
 it('répond le même 404 pour une collection privée, masquée, inconnue ou mal écrite', function () {
     $privee = collectionPublique(['publique' => false]);
-    $masquee = collectionPublique(['masquee' => true]);
+    $masquee = collectionPublique(masquee: true);
 
     $reponses = [];
     foreach ([$privee->id, $masquee->id, 99999, 'abc', '1; drop'] as $id) {
@@ -309,11 +313,11 @@ it('retire d\'une collection les pages marquées par un texte banni, sans change
 it('classe les pages populaires par score décroissant (votes + marque-pages)', function () {
     $u = User::factory()->count(3)->create();
     foreach ($u as $user) {
-        Vote::create(['user_id' => $user->id, 'bibliotheque' => 'exemple', 'adresse' => '0-w1-s1-v1:1']);
+        Vote::create(['user_id' => $user->id, 'adresse_id' => Adresse::enregistrer('exemple', '0-w1-s1-v1:1')->id, 'valeur' => 1]);
     }
-    MarquePage::create(['user_id' => $u[0]->id, 'bibliotheque' => 'exemple', 'adresse' => '0-w1-s1-v1:1']);
-    MarquePage::create(['user_id' => $u[0]->id, 'bibliotheque' => 'voisine', 'adresse' => '0-w1-s1-v1:2']);
-    Vote::create(['user_id' => $u[1]->id, 'bibliotheque' => 'exemple', 'adresse' => '0-w1-s1-v1:2']);
+    MarquePage::create(['user_id' => $u[0]->id, 'adresse_id' => Adresse::enregistrer('exemple', '0-w1-s1-v1:1')->id]);
+    MarquePage::create(['user_id' => $u[0]->id, 'adresse_id' => Adresse::enregistrer('voisine', '0-w1-s1-v1:2')->id]);
+    Vote::create(['user_id' => $u[1]->id, 'adresse_id' => Adresse::enregistrer('exemple', '0-w1-s1-v1:2')->id, 'valeur' => 1]);
 
     $r = $this->getJson('/api/v1/pages-populaires')->assertOk();
 
@@ -335,7 +339,7 @@ it('renvoie une liste vide sans signal, et refuse une taille invalide', function
 
 it('n\'expose ni votant ni membre dans les pages populaires', function () {
     $u = User::factory()->create(['email' => 'secret@example.test']);
-    Vote::create(['user_id' => $u->id, 'bibliotheque' => 'exemple', 'adresse' => '0-w1-s1-v1:1']);
+    Vote::create(['user_id' => $u->id, 'adresse_id' => Adresse::enregistrer('exemple', '0-w1-s1-v1:1')->id, 'valeur' => 1]);
 
     expect($this->getJson('/api/v1/pages-populaires')->getContent())->not->toContain('secret@example.test')->not->toContain('user');
 });
@@ -369,9 +373,10 @@ it('reste fermée à tout le monde quand aucun jeton n\'est configuré', functio
 it('relève uniquement nos textes bannis appliqués, avec Cache-Control no-store', function () {
     TexteBanni::bannir('ou est passe l ete', 'Exemple de démonstration.');
     TexteBanni::bannir('sans motif');
-    TexteBanni::bannir('releve chez un pair', null, 'pair', 'applique');
-    TexteBanni::bannir('levee', null, 'local', 'rejete');
-    TexteBanni::bannir('en attente', null, 'local', 'propose');
+    $pair = Bibliotheque::create(['identifiant' => 'voisine', 'nom' => 'Voisine', 'url' => 'http://voisine.test']);
+    TexteBanni::bannir('releve chez un pair', null, $pair, 'applique');
+    TexteBanni::bannir('levee', null, statut: 'rejete');
+    TexteBanni::bannir('en attente', null, statut: 'propose');
 
     $r = $this->getJson('/api/v1/textes-bannis', ['Authorization' => 'Bearer '.JETON])->assertOk();
 

@@ -33,6 +33,12 @@ class UserFactory extends Factory
         ];
     }
 
+    /** Un administrateur de la bibliothèque. */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => ['role' => 'admin']);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

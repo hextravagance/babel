@@ -70,8 +70,11 @@ Les secrets ne vont que dans `.env`, qui est ignoré par git.
 php artisan serve                 # le serveur, sur http://localhost:8000
 ngrok http 127.0.0.1:8000         # l'adresse publique (à mettre dans BABEL_URL_PUBLIQUE)
 php artisan babel:annoncer        # s'annoncer à l'annuaire et relire la liste des pairs
-php artisan schedule:work         # relance l'annonce toutes les 5 minutes
+php artisan schedule:work         # relance l'annonce et la vérification des adresses toutes les 5 minutes
 ```
+
+`php artisan babel:marquer` relit chez leur pair les adresses enregistrées pas encore vérifiées
+contre les textes bannis appliqués (règle 18 du cahier des charges). Le planificateur la lance seul.
 
 `babel:annoncer` explique chaque refus de l'annuaire (secret faux, URL injoignable, identifiant qui
 ne correspond pas…). `php artisan babel:annoncer --pairs` relit seulement la liste des pairs.
@@ -108,6 +111,9 @@ Des collections [Bruno](https://www.usebruno.com) sont dans `bruno/` (porte rés
 | F3 normaliser | `app/Services/Babel/Normalisateur.php` |
 | F5 valider | `app/Support/Babel/Valideur.php` |
 | F7 tirer au hasard | `LectureController::hasard` (3 200 symboles au hasard, puis `chercher` en mode page) |
+| Modèle de données (MLD du livrable 3) | `database/migrations/2026_12_02_13*` et `14*`, `app/Models/` : chaque page désignée passe par `Adresse` (une ligne par adresse et par bibliothèque, la nôtre comprise) |
+| Marquage des textes bannis (règle 18) | `app/Services/Babel/MarquageTextesBannis.php`, commande `babel:marquer` |
+| Statistiques du jour (règle 21) | `ActiviteJour::compter()`, appelé à chaque page lue et à chaque recherche |
 | Porte réseau | `app/Http/Controllers/Api/V1/Reseau/` |
 | Porte application | `app/Http/Controllers/Api/V1/Application/` |
 | Forme des erreurs du contrat | `app/Exceptions/ErreurApi.php` et `bootstrap/app.php` |
@@ -121,7 +127,7 @@ Des collections [Bruno](https://www.usebruno.com) sont dans `bruno/` (porte rés
 
 ## Back-office
 
-`/admin` (Filament), réservé à l'administrateur (`admin@cineclub.test` après le seeder) :
+`/admin` (Filament), réservé aux comptes de rôle `admin` (`admin@cineclub.test` après le seeder) :
 
 | Écran | Ce qu'on y fait |
 | --- | --- |

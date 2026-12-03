@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Signalements;
 
 use App\Filament\Resources\Signalements\Pages\ManageSignalements;
 use App\Models\Signalement;
+use App\Models\User;
 use App\Services\Babel\Moderation;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -52,12 +53,12 @@ class SignalementResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('user'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'traitePar', 'annotation', 'collection', 'lienCourt']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('created_at')->label('Le')->dateTime('d/m/Y H:i')->sortable(),
-                TextColumn::make('cible_type')->label('Contenu')->badge()
-                    ->formatStateUsing(fn (string $state): string => self::TYPES[$state] ?? $state),
+                TextColumn::make('type')->label('Contenu')->badge()
+                    ->state(fn (Signalement $signalement): string => self::TYPES[$signalement->type()]),
                 TextColumn::make('apercu')->label('Ce qui est signalé')->wrap()
                     ->state(fn (Signalement $signalement): string => app(Moderation::class)->apercu($signalement)),
                 TextColumn::make('masque')->label('Visibilité')->badge()
@@ -72,10 +73,15 @@ class SignalementResource extends Resource
                         'traite' => 'success',
                         default => 'gray',
                     }),
+                TextColumn::make('traitePar.email')->label('Décidé par')->placeholder('—')
+                    ->description(fn (Signalement $signalement): ?string => $signalement->traite_le?->format('d/m/Y H:i')),
             ])
             ->filters([
                 SelectFilter::make('statut')->label('Statut')->options(self::STATUTS)->default('en_attente'),
-                SelectFilter::make('cible_type')->label('Contenu')->options(self::TYPES),
+                SelectFilter::make('type')->label('Contenu')->options(self::TYPES)
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
+                        ? $query->whereNotNull(Signalement::TYPES[$data['value']])
+                        : $query),
             ])
             ->recordActions([
                 Action::make('masquer')
@@ -86,7 +92,7 @@ class SignalementResource extends Resource
                     ->modalDescription('Le contenu ne sera plus montré qu\'à son auteur. Tous ses signalements en attente seront traités.')
                     ->visible(fn (Signalement $signalement): bool => $signalement->cible() !== null && ! app(Moderation::class)->estMasque($signalement))
                     ->action(function (Signalement $signalement): void {
-                        app(Moderation::class)->masquer($signalement);
+                        app(Moderation::class)->masquer($signalement, self::admin());
                         Notification::make()->title('Contenu masqué')->success()->send();
                     }),
                 Action::make('retablir')
@@ -95,7 +101,7 @@ class SignalementResource extends Resource
                     ->requiresConfirmation()
                     ->visible(fn (Signalement $signalement): bool => app(Moderation::class)->estMasque($signalement))
                     ->action(function (Signalement $signalement): void {
-                        app(Moderation::class)->retablir($signalement);
+                        app(Moderation::class)->retablir($signalement, self::admin());
                         Notification::make()->title('Contenu rétabli')->success()->send();
                     }),
                 Action::make('rejeter')
@@ -103,10 +109,16 @@ class SignalementResource extends Resource
                     ->icon(Heroicon::OutlinedXMark)
                     ->visible(fn (Signalement $signalement): bool => $signalement->statut === 'en_attente')
                     ->action(function (Signalement $signalement): void {
-                        app(Moderation::class)->rejeter($signalement);
+                        app(Moderation::class)->rejeter($signalement, self::admin());
                         Notification::make()->title('Signalement rejeté')->success()->send();
                     }),
             ]);
+    }
+
+    private static function admin(): User
+    {
+        /** @var User */
+        return auth()->user();
     }
 
     public static function getPages(): array

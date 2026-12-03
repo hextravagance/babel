@@ -4,13 +4,13 @@ namespace App\Support\Babel;
 
 use App\Models\Annotation;
 use App\Models\Collection;
+use App\Models\CollectionPage;
 use App\Models\LienCourt;
 use App\Models\MarquePage;
 use App\Models\Recherche;
 use App\Models\Signalement;
 use App\Models\User;
 use App\Models\Vote;
-use App\Services\Babel\FiltreTextesBannis;
 use Carbon\CarbonImmutable;
 
 /** La forme JSON exacte des ressources du contrat (noms de champs, identifiants en chaîne). */
@@ -38,8 +38,8 @@ final class Presentation
     {
         return [
             'id' => (string) $m->id,
-            'bibliotheque' => $m->bibliotheque,
-            'adresse' => $m->adresse,
+            'bibliotheque' => $m->adresse->identifiantBibliotheque(),
+            'adresse' => $m->adresse->ecriture(),
             'titre' => $m->titre,
             'a_convertir' => $m->a_convertir,
             'cree_le' => self::date($m->created_at),
@@ -48,18 +48,19 @@ final class Presentation
 
     /**
      * `$lecteur` : le membre qui consulte, pour est_a_moi. L'annotation doit avoir sa relation user chargée.
+     * `$pageMarquee` : déjà connu quand on vient de lire la page ; sinon, la marque de son adresse (règle 18).
      *
      * @return array<string, mixed>
      */
-    public static function annotation(Annotation $a, ?User $lecteur, FiltreTextesBannis $filtre, ?bool $pageMarquee = null): array
+    public static function annotation(Annotation $a, ?User $lecteur, ?bool $pageMarquee = null): array
     {
         return [
             'id' => (string) $a->id,
-            'bibliotheque' => $a->bibliotheque,
-            'adresse' => $a->adresse,
+            'bibliotheque' => $a->adresse->identifiantBibliotheque(),
+            'adresse' => $a->adresse->ecriture(),
             'contenu' => $a->contenu,
             'est_publique' => $a->est_publique,
-            'masquee' => $a->masquee || ($pageMarquee ?? $filtre->estMarquee($a->bibliotheque, $a->adresse)),
+            'masquee' => $a->estMasquee() || ($pageMarquee ?? $a->adresse->estMarquee()),
             'a_convertir' => $a->a_convertir,
             'auteur' => ['pseudo' => $a->user->name],
             'est_a_moi' => $lecteur !== null && $lecteur->id === $a->user_id,
@@ -69,7 +70,7 @@ final class Presentation
     }
 
     /** @return array<string, mixed> */
-    public static function maCollection(Collection $c, FiltreTextesBannis $filtre, bool $avecPages = true): array
+    public static function maCollection(Collection $c, bool $avecPages = true): array
     {
         $pages = $c->pages;
         $vue = [
@@ -77,18 +78,18 @@ final class Presentation
             'nom' => $c->nom,
             'description' => (string) $c->description,
             'est_publique' => $c->publique,
-            'masquee' => $c->masquee,
+            'masquee' => $c->estMasquee(),
             'nombre_pages' => $pages->count(),
             'cree_le' => self::date($c->created_at),
             'maj_le' => self::date($c->updated_at),
         ];
 
         if ($avecPages) {
-            $vue['pages'] = $pages->map(fn ($p): array => [
-                'position' => (int) $p->position,
-                'bibliotheque' => $p->bibliotheque,
-                'adresse' => $p->adresse,
-                'masquee' => $filtre->estMarquee($p->bibliotheque, $p->adresse),
+            $vue['pages'] = $pages->map(fn (CollectionPage $p): array => [
+                'position' => $p->position,
+                'bibliotheque' => $p->adresse->identifiantBibliotheque(),
+                'adresse' => $p->adresse->ecriture(),
+                'masquee' => $p->adresse->estMarquee(),
                 'a_convertir' => $p->a_convertir,
             ])->values()->all();
         }
@@ -100,9 +101,11 @@ final class Presentation
     /** @return array<string, mixed> */
     public static function cibleLien(LienCourt $l): array
     {
-        return $l->type === 'collection'
-            ? ['type' => 'collection', 'id' => (string) $l->collection_id]
-            : ['type' => 'adresse', 'bibliotheque' => $l->bibliotheque, 'adresse' => $l->adresse, 'niveau' => $l->niveau];
+        if ($l->adresse === null) {
+            return ['type' => 'collection', 'id' => (string) $l->collection_id];
+        }
+
+        return ['type' => 'adresse', 'bibliotheque' => $l->adresse->identifiantBibliotheque(), 'adresse' => $l->adresse->ecriture(), 'niveau' => $l->niveau()];
     }
 
     /** @return array<string, mixed> */
@@ -123,7 +126,7 @@ final class Presentation
     {
         return [
             'id' => (string) $s->id,
-            'cible' => ['type' => $s->cible_type, 'id' => $s->cible_id],
+            'cible' => ['type' => $s->type(), 'id' => $s->cibleId()],
             'motif' => $s->motif,
             'statut' => $s->statut,
             'cree_le' => self::date($s->created_at),
@@ -146,8 +149,8 @@ final class Presentation
     public static function vote(Vote $v): array
     {
         return [
-            'bibliotheque' => $v->bibliotheque,
-            'adresse' => $v->adresse,
+            'bibliotheque' => $v->adresse->identifiantBibliotheque(),
+            'adresse' => $v->adresse->ecriture(),
             'valeur' => (int) $v->valeur,
             'cree_le' => self::date($v->created_at),
         ];

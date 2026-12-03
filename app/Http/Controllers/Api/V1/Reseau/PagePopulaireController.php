@@ -2,55 +2,52 @@
 
 namespace App\Http\Controllers\Api\V1\Reseau;
 
-use App\Services\Babel\FiltreTextesBannis;
+use App\Models\Adresse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PagePopulaireController
 {
-    public function __construct(private readonly FiltreTextesBannis $filtre) {}
-
     /**
      * B4 : les pages les plus populaires, de la plus populaire à la moins populaire.
      * Le score est un total anonyme (votes + marque-pages) : jamais qui a voté ou gardé la page.
+     * Il se calcule à la demande et n'est pas stocké (règle 10).
      */
     public function __invoke(Request $request): JsonResponse
     {
         ['taille' => $taille] = Pagination::lire($request, avecLot: false);
 
-        // Un vote pèse +1 ou -1 ; un marque-page pèse +1. Le score est le total anonyme par page.
-        $lignes = DB::query()
+        // Un vote pèse +1 ou -1 ; un marque-page pèse +1. Le score est le total anonyme par adresse.
+        $scores = DB::query()
             ->fromSub(
-                DB::table('votes')->select('bibliotheque', 'adresse')->selectRaw('valeur as poids')
-                    ->unionAll(DB::table('marque_pages')->select('bibliotheque', 'adresse')->selectRaw('1 as poids')),
+                DB::table('votes')->select('adresse_id')->selectRaw('valeur as poids')
+                    ->unionAll(DB::table('marque_pages')->select('adresse_id')->selectRaw('1 as poids')),
                 'signaux',
             )
-            ->selectRaw('bibliotheque, adresse, sum(poids) as score')
-            ->groupBy('bibliotheque', 'adresse')
-            ->orderByDesc('score')
-            ->orderBy('bibliotheque')
-            ->orderBy('adresse')
-            ->limit(1000)
-            ->get();
+            ->selectRaw('adresse_id, sum(poids) as score')
+            ->groupBy('adresse_id');
 
-        $elements = [];
-        foreach ($lignes as $ligne) {
-            if ($this->filtre->estMarquee($ligne->bibliotheque, $ligne->adresse)) {
-                continue;
-            }
+        // Une page marquée par un texte banni n'est pas montrée (règle 18).
+        $lignes = DB::table('adresses')
+            ->joinSub($scores, 'scores', 'scores.adresse_id', '=', 'adresses.id')
+            ->join('bibliotheques', 'bibliotheques.id', '=', 'adresses.bibliotheque_id')
+            ->whereNull('adresses.texte_banni_id')
+            ->orderByDesc('scores.score')
+            ->orderBy('bibliotheques.identifiant')
+            ->orderBy('adresses.hexagone')->orderBy('adresses.mur')->orderBy('adresses.etagere')
+            ->orderBy('adresses.volume')->orderBy('adresses.page')
+            ->limit($taille)
+            ->get(['adresses.id', 'scores.score']);
 
-            $elements[] = [
-                'bibliotheque' => $ligne->bibliotheque,
-                'adresse' => $ligne->adresse,
+        $adresses = Adresse::query()->findMany($lignes->pluck('id'))->keyBy('id');
+
+        return response()->json([
+            'elements' => $lignes->map(fn (object $ligne): array => [
+                'bibliotheque' => $adresses[$ligne->id]->identifiantBibliotheque(),
+                'adresse' => $adresses[$ligne->id]->ecriture(),
                 'score' => (int) $ligne->score,
-            ];
-
-            if (count($elements) === $taille) {
-                break;
-            }
-        }
-
-        return response()->json(['elements' => $elements]);
+            ])->all(),
+        ]);
     }
 }

@@ -8,30 +8,15 @@ use Babel\Moteur\Erreur\ErreurMoteur;
 use Babel\Moteur\Moteur;
 
 /**
- * Repère les pages « marquées » par un texte banni appliqué (les nôtres comme ceux relevés
- * chez un pair). Une page marquée n'apparaît ni dans une collection ni dans les pages
- * populaires. La lecture directe d'une page, elle, n'est jamais masquée.
+ * Cherche nos textes bannis appliqués dans des pages qu'on vient de lire, sans rien enregistrer.
  *
- * Une page de cette bibliothèque se lit avec le moteur ; une page d'ailleurs se lit chez son
- * pair (POST /lectures) quand la vérification est demandée (`filtrerPages`).
+ * Les adresses enregistrées chez nous portent leur marque (`Adresse::estMarquee`, règle 18). Ce filtre
+ * sert à ce qui n'est pas enregistré : la page qu'on affiche, et les collections ou pages populaires
+ * d'une autre bibliothèque, lues chez elle avant d'être montrées (étape 6 de la règle 18).
  */
 final class FiltreTextesBannis
 {
     public function __construct(private readonly Moteur $moteur, private readonly PairClient $pairs) {}
-
-    /** Une page d'ici contient-elle un texte banni appliqué ? Les pages d'ailleurs ne se vérifient pas ici. */
-    public function estMarquee(string $bibliotheque, string $adresse): bool
-    {
-        if ($bibliotheque !== config('bibliotheque.identifiant') || $this->textesAppliques() === []) {
-            return false;
-        }
-
-        try {
-            return $this->texteMarque($this->moteur->lire($adresse));
-        } catch (ErreurMoteur) {
-            return false;
-        }
-    }
 
     /** Le texte d'une page contient-il un texte banni appliqué ? */
     public function texteMarque(string $page): bool
@@ -65,21 +50,7 @@ final class FiltreTextesBannis
 
         $marquees = [];
         foreach ($parBibliotheque as $identifiant => $adresses) {
-            if ($identifiant === config('bibliotheque.identifiant')) {
-                foreach ($adresses as $adresse) {
-                    if ($this->estMarquee($identifiant, $adresse)) {
-                        $marquees[$identifiant."\0".$adresse] = true;
-                    }
-                }
-
-                continue;
-            }
-
-            $pair = Bibliotheque::query()->where('identifiant', $identifiant)->first();
-            if ($pair === null) {
-                continue;
-            }
-            foreach ($this->pairs->lire($pair, array_values(array_unique($adresses))) as $adresse => $texte) {
+            foreach ($this->lire((string) $identifiant, array_values(array_unique($adresses))) as $adresse => $texte) {
                 if ($texte !== null && $this->texteMarque($texte)) {
                     $marquees[$identifiant."\0".$adresse] = true;
                 }
@@ -87,6 +58,30 @@ final class FiltreTextesBannis
         }
 
         return array_values(array_filter($pages, fn (array $p): bool => ! isset($marquees[$p['bibliotheque']."\0".$p['adresse']])));
+    }
+
+    /**
+     * @param  list<string>  $adresses
+     * @return array<string, string|null> adresse => texte
+     */
+    private function lire(string $identifiant, array $adresses): array
+    {
+        if ($identifiant === config('bibliotheque.identifiant')) {
+            $textes = [];
+            foreach ($adresses as $adresse) {
+                try {
+                    $textes[$adresse] = $this->moteur->lire($adresse);
+                } catch (ErreurMoteur) {
+                    $textes[$adresse] = null;
+                }
+            }
+
+            return $textes;
+        }
+
+        $pair = Bibliotheque::query()->pairs()->where('identifiant', $identifiant)->first();
+
+        return $pair === null ? [] : $this->pairs->lire($pair, $adresses);
     }
 
     /** @return list<string> */

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Application;
 
 use App\Exceptions\ErreurApi;
 use App\Jobs\ConvertirAdresses;
+use App\Models\Adresse;
 use App\Models\Annotation;
 use App\Models\Collection;
 use App\Models\CollectionPage;
@@ -39,17 +40,17 @@ class DonneesController
             'bibliotheque' => $local,
             'profil' => ['pseudo' => $user->name, 'email' => $user->email, 'cree_le' => $date($user->created_at)],
             'marque_pages' => $user->marquePages()->orderBy('id')->get()->map(fn (MarquePage $m) => [
-                'bibliotheque' => $m->bibliotheque, 'adresse' => $m->adresse, 'titre' => $m->titre, 'cree_le' => $date($m->created_at),
+                'bibliotheque' => $m->adresse->identifiantBibliotheque(), 'adresse' => $m->adresse->ecriture(), 'titre' => $m->titre, 'cree_le' => $date($m->created_at),
             ])->all(),
             'collections' => $collections->map(fn (Collection $c) => [
                 'nom' => $c->nom,
                 'description' => (string) $c->description,
                 'est_publique' => $c->publique,
-                'pages' => $c->pages->map(fn ($p) => ['position' => (int) $p->position, 'bibliotheque' => $p->bibliotheque, 'adresse' => $p->adresse])->all(),
+                'pages' => $c->pages->map(fn (CollectionPage $p) => ['position' => $p->position, 'bibliotheque' => $p->adresse->identifiantBibliotheque(), 'adresse' => $p->adresse->ecriture()])->all(),
                 'cree_le' => $date($c->created_at),
             ])->all(),
             'annotations' => $user->annotations()->orderBy('id')->get()->map(fn (Annotation $a) => [
-                'bibliotheque' => $a->bibliotheque, 'adresse' => $a->adresse, 'contenu' => $a->contenu,
+                'bibliotheque' => $a->adresse->identifiantBibliotheque(), 'adresse' => $a->adresse->ecriture(), 'contenu' => $a->contenu,
                 'est_publique' => $a->est_publique, 'cree_le' => $date($a->created_at), 'maj_le' => $date($a->updated_at),
             ])->all(),
             'votes' => $user->votes()->orderBy('id')->get()->map(fn (Vote $v) => Presentation::vote($v))->all(),
@@ -58,12 +59,12 @@ class DonneesController
             ])->all(),
             'liens_courts' => $user->liensCourts()->orderBy('id')->get()
                 // Un lien vers une collection d'un autre membre n'a pas d'indice dans ce fichier : on l'écarte.
-                ->filter(fn (LienCourt $l) => $l->type !== 'collection' || isset($indices[$l->collection_id]))
+                ->filter(fn (LienCourt $l) => $l->collection_id === null || isset($indices[$l->collection_id]))
                 ->map(fn (LienCourt $l) => [
                     'slug' => $l->slug,
-                    'cible' => $l->type === 'collection'
+                    'cible' => $l->adresse === null
                         ? ['type' => 'collection', 'collection' => $indices[$l->collection_id]]
-                        : ['type' => 'adresse', 'bibliotheque' => $l->bibliotheque, 'adresse' => $l->adresse],
+                        : ['type' => 'adresse', 'bibliotheque' => $l->adresse->identifiantBibliotheque(), 'adresse' => $l->adresse->ecriture()],
                     'passage' => $l->passage,
                     'visites' => (int) $l->visites,
                     'expire_le' => $date($l->expire_le),
@@ -103,7 +104,8 @@ class DonneesController
 
         DB::transaction(function () use ($fichier, $user, $local, &$compte, &$fusionnes, &$aConvertir) {
             foreach ($fichier['marque_pages'] as $m) {
-                $existant = $user->marquePages()->where('bibliotheque', $m['bibliotheque'])->where('adresse', $m['adresse'])->first();
+                $adresse = Adresse::enregistrer($m['bibliotheque'], $m['adresse']);
+                $existant = $user->marquePages()->where('adresse_id', $adresse->id)->first();
                 if ($existant !== null) {
                     $fusionnes++; // déjà présent : fusionné au lieu d'être recréé (règle 20)
                     if ($existant->titre === null && $m['titre'] !== null) {
@@ -113,7 +115,7 @@ class DonneesController
                     continue;
                 }
                 $etranger = $m['bibliotheque'] !== $local;
-                $marque = new MarquePage(['user_id' => $user->id, 'bibliotheque' => $m['bibliotheque'], 'adresse' => $m['adresse'],
+                $marque = new MarquePage(['user_id' => $user->id, 'adresse_id' => $adresse->id,
                     'titre' => $m['titre'] === null ? null : mb_substr($m['titre'], 0, 100), 'a_convertir' => $etranger]);
                 $marque->created_at = CarbonImmutable::parse($m['cree_le']);
                 $marque->save();
@@ -134,7 +136,7 @@ class DonneesController
                 foreach ($pages as $i => $p) {
                     $etranger = $p['bibliotheque'] !== $local;
                     CollectionPage::create(['collection_id' => $collection->id, 'position' => $i + 1,
-                        'bibliotheque' => $p['bibliotheque'], 'adresse' => $p['adresse'], 'a_convertir' => $etranger]);
+                        'adresse_id' => Adresse::enregistrer($p['bibliotheque'], $p['adresse'])->id, 'a_convertir' => $etranger]);
                     $aConvertir += $etranger ? 1 : 0;
                 }
                 $compte['collections']++;
@@ -142,7 +144,7 @@ class DonneesController
 
             foreach ($fichier['annotations'] as $a) {
                 $etranger = $a['bibliotheque'] !== $local;
-                Annotation::create(['user_id' => $user->id, 'bibliotheque' => $a['bibliotheque'], 'adresse' => $a['adresse'],
+                Annotation::create(['user_id' => $user->id, 'adresse_id' => Adresse::enregistrer($a['bibliotheque'], $a['adresse'])->id,
                     'contenu' => $a['contenu'], 'est_publique' => false, 'a_convertir' => $etranger]);
                 $compte['annotations']++;
                 $aConvertir += $etranger ? 1 : 0;

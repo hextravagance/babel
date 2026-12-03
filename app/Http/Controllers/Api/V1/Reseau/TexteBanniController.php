@@ -16,14 +16,14 @@ class TexteBanniController
     {
         $elements = TexteBanni::query()
             ->publicsPourLeReseau()
-            ->orderBy('banni_le')
+            ->orderBy('decide_le')
             ->orderBy('id')
             ->get()
             ->map(fn (TexteBanni $t): array => [
                 'texte' => $t->texte,
                 'empreinte' => $t->empreinte,
                 'motif' => $t->motif,
-                'banni_le' => $t->banni_le->toIso8601String(),
+                'banni_le' => ($t->decide_le ?? $t->created_at)->toIso8601String(),
             ])
             ->all();
 

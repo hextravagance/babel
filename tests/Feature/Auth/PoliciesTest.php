@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Adresse;
 use App\Models\Annotation;
 use App\Models\Collection;
 use App\Models\LienCourt;
@@ -18,9 +19,9 @@ it('réserve chaque ressource du membre à son auteur', function () {
 
     $ressources = [
         Collection::create(['user_id' => $auteur->id, 'nom' => 'C', 'description' => '']),
-        MarquePage::create(['user_id' => $auteur->id, 'bibliotheque' => 'nico-babel', 'adresse' => '0-w1-s1-v1:1']),
-        Annotation::create(['user_id' => $auteur->id, 'bibliotheque' => 'nico-babel', 'adresse' => '0-w1-s1-v1:1', 'contenu' => 'x', 'est_publique' => true]),
-        LienCourt::create(['slug' => 'abcd1234', 'user_id' => $auteur->id, 'type' => 'adresse', 'bibliotheque' => 'nico-babel', 'adresse' => '0-w1-s1-v1:1', 'niveau' => 'page']),
+        MarquePage::create(['user_id' => $auteur->id, 'adresse_id' => Adresse::enregistrer('nico-babel', '0-w1-s1-v1:1')->id]),
+        Annotation::create(['user_id' => $auteur->id, 'adresse_id' => Adresse::enregistrer('nico-babel', '0-w1-s1-v1:1')->id, 'contenu' => 'x', 'est_publique' => true]),
+        LienCourt::create(['slug' => 'abcd1234', 'user_id' => $auteur->id, 'adresse_id' => Adresse::enregistrer('nico-babel', '0-w1-s1-v1:1')->id]),
         Recherche::create(['user_id' => $auteur->id, 'texte' => 'bonjour', 'mode' => 'exact', 'portee' => 'locale']),
     ];
 
@@ -33,7 +34,7 @@ it('réserve chaque ressource du membre à son auteur', function () {
 });
 
 it('refuse un lien court créé par un visiteur à tout membre', function () {
-    $lien = LienCourt::create(['slug' => 'visit123', 'user_id' => null, 'type' => 'adresse', 'bibliotheque' => 'nico-babel', 'adresse' => '0-w1-s1-v1:1', 'niveau' => 'page']);
+    $lien = LienCourt::create(['slug' => 'visit123', 'user_id' => null, 'adresse_id' => Adresse::enregistrer('nico-babel', '0-w1-s1-v1:1')->id]);
 
     expect(User::factory()->create()->can('delete', $lien))->toBeFalse();
 });

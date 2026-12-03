@@ -39,7 +39,7 @@ class RechercheController
 
         $resultat = $this->recherches->chercher($request->input('texte'), $request->input('mode'));
 
-        $pairs = Bibliotheque::query()->whereNotNull('url')->orderBy('identifiant')->get();
+        $pairs = Bibliotheque::query()->pairs()->whereNotNull('url')->orderBy('identifiant')->get();
         $interroges = $pairs->where('etat', '!=', 'hors_ligne')->pluck('identifiant')->values()->all();
         $absents = $pairs->where('etat', 'hors_ligne')->pluck('identifiant')->values()->all();
 

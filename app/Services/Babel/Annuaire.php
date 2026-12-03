@@ -137,7 +137,7 @@ final class Annuaire
                 continue;
             }
 
-            $bibliotheque = Bibliotheque::firstOrNew(['identifiant' => $identifiant]);
+            $bibliotheque = Bibliotheque::query()->pairs()->firstOrNew(['identifiant' => $identifiant]);
             $empreinte = is_string($pair['empreinte_cle'] ?? null) ? $pair['empreinte_cle'] : null;
             $cleChangee = $bibliotheque->exists && $bibliotheque->empreinte_cle !== null && $empreinte !== null && $bibliotheque->empreinte_cle !== $empreinte;
             $enLigne = ($pair['en_ligne'] ?? false) === true;
@@ -159,7 +159,7 @@ final class Annuaire
         }
 
         // Une bibliothèque qui a disparu de l'annuaire n'est plus joignable par ce chemin.
-        Bibliotheque::query()->whereNotIn('identifiant', $connus)->whereNotNull('url')->update(['etat' => 'hors_ligne']);
+        Bibliotheque::query()->pairs()->whereNotIn('identifiant', $connus)->whereNotNull('url')->update(['etat' => 'hors_ligne']);
     }
 
     private function adresse(string $chemin): string

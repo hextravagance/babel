@@ -28,6 +28,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property CarbonImmutable|null $two_factor_confirmed_at
+ * @property string $role membre | admin
  * @property CarbonImmutable|null $suspendu_le
  * @property string|null $github_id
  * @property string|null $avatar
@@ -103,12 +104,10 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
         return $this->suspendu_le !== null;
     }
 
-    /**
-     * Est-ce l'administrateur du site ? (le compte créé par le seeder)
-     */
+    /** Un administrateur de la bibliothèque (rôle `admin` du MLD) : lui seul ouvre le back-office. */
     public function isAdmin(): bool
     {
-        return $this->email === 'admin@cineclub.test';
+        return $this->role === 'admin';
     }
 
     /**

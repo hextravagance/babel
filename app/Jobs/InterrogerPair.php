@@ -31,7 +31,7 @@ class InterrogerPair
 
     public function handle(PairClient $client): void
     {
-        $pair = Bibliotheque::query()->where('identifiant', $this->pair)->first();
+        $pair = Bibliotheque::query()->pairs()->where('identifiant', $this->pair)->first();
 
         $statut = 'sans_reponse';
         $adresse = null;

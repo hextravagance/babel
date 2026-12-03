@@ -63,7 +63,7 @@ class InfosController
             'application_web' => Reglages::applicationWeb(),
         ]];
 
-        foreach (Bibliotheque::query()->orderBy('identifiant')->get() as $b) {
+        foreach (Bibliotheque::query()->pairs()->whereNotNull('url')->orderBy('identifiant')->get() as $b) {
             $elements[] = [
                 'identifiant' => $b->identifiant,
                 'nom' => $b->nom,

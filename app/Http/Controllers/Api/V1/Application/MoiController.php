@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1\Application;
 
 use App\Exceptions\ErreurApi;
-use App\Models\Signalement;
 use App\Models\User;
 use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;
@@ -77,13 +76,9 @@ class MoiController
         }
 
         DB::transaction(function () use ($user) {
-            // Les signalements visant ce qui disparaît (collections, annotations, liens) partent avec ; les siens restent.
+            // Ses données partent avec lui, et les signalements qui les visaient aussi ; ceux qu'il a faits
+            // restent, sans auteur (règle 19). Les clés étrangères s'en chargent.
             $user->tokens()->delete();
-            foreach (['annotation' => 'annotations', 'collection' => 'collections', 'lien_court' => 'liens_courts'] as $type => $table) {
-                $cle = $type === 'lien_court' ? 'slug' : 'id';
-                $ids = DB::table($table)->where('user_id', $user->id)->pluck($cle)->map(fn ($v) => (string) $v)->all();
-                Signalement::query()->where('cible_type', $type)->whereIn('cible_id', $ids)->delete();
-            }
             $user->delete();
         });
 

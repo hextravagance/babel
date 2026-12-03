@@ -3,6 +3,7 @@
 namespace App\Services\Babel;
 
 use App\Exceptions\ErreurApi;
+use App\Models\ActiviteJour;
 use Babel\Moteur\Erreur\ErreurMoteur;
 use Babel\Moteur\Moteur;
 
@@ -36,6 +37,8 @@ final class Recherches
         } catch (ErreurMoteur $e) {
             throw ErreurApi::depuisMoteur($e);
         }
+
+        ActiviteJour::compter('recherches');
 
         return ['texte_normalise' => $normalise, 'mode' => $mode, 'adresse' => $adresse];
     }

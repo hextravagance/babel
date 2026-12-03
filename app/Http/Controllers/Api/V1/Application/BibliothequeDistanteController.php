@@ -113,7 +113,7 @@ class BibliothequeDistanteController
 
     private function pair(string $identifiant): Bibliotheque
     {
-        $pair = Bibliotheque::query()->where('identifiant', $identifiant)->first();
+        $pair = Bibliotheque::query()->pairs()->whereNotNull('url')->where('identifiant', $identifiant)->first();
         if ($pair === null) {
             throw ErreurApi::une(404, 'ERR_UNKNOWN_LIBRARY', 'identifiant', 'Cette bibliothèque ne fait pas partie du réseau.');
         }

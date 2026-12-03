@@ -30,7 +30,7 @@ final class ReleveTextesBannis
 
         $bilan = ['pairs' => 0, 'nouveaux' => 0, 'injoignables' => []];
 
-        $pairs = Bibliotheque::query()->whereNotNull('url')->where('etat', '!=', 'hors_ligne')->orderBy('identifiant')->get();
+        $pairs = Bibliotheque::query()->pairs()->whereNotNull('url')->where('etat', '!=', 'hors_ligne')->orderBy('identifiant')->get();
         foreach ($pairs as $pair) {
             try {
                 $reponse = $this->pairs->get($pair, '/textes-bannis', [], $jeton);
@@ -42,7 +42,7 @@ final class ReleveTextesBannis
 
             $bilan['pairs']++;
             foreach (is_array($reponse['elements'] ?? null) ? $reponse['elements'] : [] as $element) {
-                if (is_array($element) && $this->ajouter($element)) {
+                if (is_array($element) && $this->ajouter($element, $pair)) {
                     $bilan['nouveaux']++;
                 }
             }
@@ -53,11 +53,11 @@ final class ReleveTextesBannis
 
     /**
      * Ajoute un texte relevé s'il respecte le contrat (texte normalisé, empreinte SHA-256 exacte) et
-     * qu'on ne le connaît pas déjà.
+     * qu'on ne le connaît pas déjà. Le pair chez qui on le relève est retenu comme son origine.
      *
      * @param  array<mixed>  $element
      */
-    private function ajouter(array $element): bool
+    private function ajouter(array $element, Bibliotheque $pair): bool
     {
         $texte = $element['texte'] ?? null;
         $empreinte = $element['empreinte'] ?? null;
@@ -70,7 +70,7 @@ final class ReleveTextesBannis
         }
 
         $motif = $element['motif'] ?? null;
-        TexteBanni::bannir($texte, is_string($motif) ? mb_substr($motif, 0, 500) : null, origine: 'pair', statut: 'propose');
+        TexteBanni::bannir($texte, is_string($motif) ? mb_substr($motif, 0, 500) : null, origine: $pair);
 
         return true;
     }

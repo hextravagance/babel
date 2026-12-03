@@ -5,14 +5,11 @@ namespace App\Http\Controllers\Api\V1\Reseau;
 use App\Exceptions\ErreurApi;
 use App\Models\Collection;
 use App\Models\CollectionPage;
-use App\Services\Babel\FiltreTextesBannis;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CollectionController
 {
-    public function __construct(private readonly FiltreTextesBannis $filtre) {}
-
     /** B3 : les collections publiques et non masquées, de la plus récemment modifiée à la plus ancienne. */
     public function index(Request $request): JsonResponse
     {
@@ -51,22 +48,22 @@ class CollectionController
 
         return response()->json($this->resume($collection, $pages) + [
             'pages' => array_map(fn ($p): array => [
-                'position' => (int) $p->position,
-                'bibliotheque' => $p->bibliotheque,
-                'adresse' => $p->adresse,
+                'position' => $p->position,
+                'bibliotheque' => $p->adresse->identifiantBibliotheque(),
+                'adresse' => $p->adresse->ecriture(),
             ], $pages),
         ]);
     }
 
     /**
-     * Les pages non marquées par un texte banni, avec leur position d'origine.
+     * Les pages dont l'adresse n'est pas marquée par un texte banni (règle 18), avec leur position d'origine.
      *
      * @return list<CollectionPage>
      */
     private function pagesMontrees(Collection $collection): array
     {
         return array_values($collection->pages
-            ->reject(fn (CollectionPage $p): bool => $this->filtre->estMarquee($p->bibliotheque, $p->adresse))
+            ->reject(fn (CollectionPage $p): bool => $p->adresse->estMarquee())
             ->all());
     }
 

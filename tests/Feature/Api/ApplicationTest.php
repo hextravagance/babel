@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Adresse;
 use App\Models\Annotation;
 use App\Models\Bibliotheque;
 use App\Models\Collection;
@@ -205,7 +206,8 @@ it('lit une page avec son contexte (score, vote, marque-page, annotations)', fun
     appel('POST', '/moi/annotations', ['adresse' => P1, 'contenu' => 'publique de moi', 'est_publique' => true], $h)->assertCreated();
     appel('POST', '/moi/annotations', ['adresse' => P1, 'contenu' => 'privée de moi', 'est_publique' => false], $h)->assertCreated();
     appel('POST', '/moi/annotations', ['adresse' => P1, 'contenu' => 'privée autre', 'est_publique' => false], $hAutre)->assertCreated();
-    Annotation::create(['user_id' => $autre->id, 'bibliotheque' => 'exemple', 'adresse' => P1, 'contenu' => 'masquée', 'est_publique' => true, 'masquee' => true]);
+    Annotation::create(['user_id' => $autre->id, 'adresse_id' => Adresse::enregistrer('exemple', P1)->id, 'contenu' => 'masquée', 'est_publique' => true])
+        ->forceFill(['masque_le' => now()])->save();
     appel('PUT', '/pages/'.P1.'/vote', ['valeur' => 1], $h)->assertOk();
     $marque = appel('POST', '/moi/marque-pages', ['adresse' => P1, 'titre' => 'Le tout début'], $h)->json('id');
 
@@ -246,7 +248,7 @@ it('lit une page chez un pair, avec nos annotations dessus', function () {
     $texte = textePage(P2);
     Http::fake(['voisine.test/*' => Http::response(['bibliotheque' => 'voisine', 'adresse' => P1, 'texte' => $texte])]);
     [$moi, $h] = membre();
-    Annotation::create(['user_id' => $moi->id, 'bibliotheque' => 'voisine', 'adresse' => P1, 'contenu' => 'chez la voisine', 'est_publique' => true]);
+    Annotation::create(['user_id' => $moi->id, 'adresse_id' => Adresse::enregistrer('voisine', P1)->id, 'contenu' => 'chez la voisine', 'est_publique' => true]);
 
     $r = appel('GET', '/pages/'.P1.'?bibliotheque=voisine', [], $h)->assertOk();
     expect($r->json('bibliotheque'))->toBe('voisine')->and($r->json('texte'))->toBe($texte)->and($r->json('annotations.0.contenu'))->toBe('chez la voisine');
@@ -267,19 +269,19 @@ it('répond 502 quand le pair est éteint ou hors contrat, 503 quand il est occu
     appel('GET', '/pages/'.P1.'?bibliotheque=voisine')->assertStatus(502);
 
     // un 429 n'est pas un échec : 503 avec le Retry-After du pair, le compteur ne bouge pas
-    $echecs = Bibliotheque::first()->echecs;
+    $echecs = Bibliotheque::pairs()->first()->echecs;
     $reponse = Http::response(['erreurs' => []], 429, ['Retry-After' => '12']);
     $occupe = appel('GET', '/pages/'.P1.'?bibliotheque=voisine')->assertStatus(503)->assertHeader('Retry-After', '12');
     expect(codes($occupe))->toBe([['ERR_PEER_BUSY', 'bibliotheque']]);
-    expect(Bibliotheque::first()->echecs)->toBe($echecs);
+    expect(Bibliotheque::pairs()->first()->echecs)->toBe($echecs);
 
     // trois échecs de suite : hors ligne
-    expect(Bibliotheque::first()->etat)->toBe('en_ligne');
+    expect(Bibliotheque::pairs()->first()->etat)->toBe('en_ligne');
     $reponse = Http::response('boum', 500);
     appel('GET', '/pages/'.P1.'?bibliotheque=voisine')->assertStatus(502);
-    expect(Bibliotheque::first()->etat)->toBe('en_ligne');
+    expect(Bibliotheque::pairs()->first()->etat)->toBe('en_ligne');
     appel('GET', '/pages/'.P1.'?bibliotheque=voisine')->assertStatus(502);
-    expect(Bibliotheque::first()->etat)->toBe('hors_ligne');
+    expect(Bibliotheque::pairs()->first()->etat)->toBe('hors_ligne');
 });
 
 it('vote, remplace et retire son vote', function () {
@@ -356,7 +358,7 @@ it('classe un pair occupé dans la recherche réseau', function () {
 
     appel('POST', '/recherches-reseau', ['identifiant' => $id, 'texte' => 'bonjour', 'mode' => 'bruit'])->assertStatus(202);
     expect(appel('GET', "/recherches-reseau/$id")->json('resultats.0.statut'))->toBe('occupe');
-    expect(Bibliotheque::first()->echecs)->toBe(0); // un 429 n'est pas un échec
+    expect(Bibliotheque::pairs()->first()->echecs)->toBe(0); // un 429 n'est pas un échec
 });
 
 // ---- Liens courts ----------------------------------------------------------------------

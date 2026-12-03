@@ -16,6 +16,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * A6, A7 : les textes bannis. Les nôtres (bannis ici, publiés au réseau quand ils sont appliqués) et
@@ -73,11 +74,13 @@ class TexteBanniResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->defaultSort('banni_le', 'desc')
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('origine'))
+            ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('texte')->label('Texte')->limit(80)->wrap()->searchable(),
-                TextColumn::make('origine')->label('Origine')->badge()
-                    ->formatStateUsing(fn (string $state): string => self::ORIGINES[$state] ?? $state),
+                TextColumn::make('origine.identifiant')->label('Origine')->badge()
+                    ->formatStateUsing(fn (TexteBanni $texte): string => $texte->estDIci() ? 'Chez nous' : 'Relevé chez '.$texte->origine->nom)
+                    ->color(fn (TexteBanni $texte): string => $texte->estDIci() ? 'primary' : 'gray'),
                 TextColumn::make('statut')->label('Statut')->badge()
                     ->formatStateUsing(fn (string $state): string => self::STATUTS[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {
@@ -86,11 +89,15 @@ class TexteBanniResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('motif')->label('Motif')->wrap()->placeholder('—'),
-                TextColumn::make('banni_le')->label('Le')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('created_at')->label('Ajouté le')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('decide_le')->label('Décidé le')->dateTime('d/m/Y H:i')->placeholder('à décider')->sortable(),
             ])
             ->filters([
                 SelectFilter::make('statut')->label('Statut')->options(self::STATUTS),
-                SelectFilter::make('origine')->label('Origine')->options(self::ORIGINES),
+                SelectFilter::make('origine')->label('Origine')->options(self::ORIGINES)
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
+                        ? $query->whereHas('origine', fn (Builder $q) => $q->where('est_locale', $data['value'] === 'local'))
+                        : $query),
             ])
             ->recordActions([
                 Action::make('appliquer')
@@ -101,7 +108,7 @@ class TexteBanniResource extends Resource
                     ->modalDescription('Les pages qui contiennent ce texte ne seront plus montrées chez nous.')
                     ->visible(fn (TexteBanni $texte): bool => $texte->statut !== 'applique')
                     ->action(function (TexteBanni $texte): void {
-                        $texte->forceFill(['statut' => 'applique'])->save();
+                        $texte->decider('applique');
                         Notification::make()->title('Texte banni appliqué')->success()->send();
                     }),
                 Action::make('lever')
@@ -111,7 +118,7 @@ class TexteBanniResource extends Resource
                     ->modalDescription('Le texte n\'est plus appliqué ; s\'il est à nous, il disparaît de la liste publiée au réseau.')
                     ->visible(fn (TexteBanni $texte): bool => $texte->statut === 'applique')
                     ->action(function (TexteBanni $texte): void {
-                        $texte->forceFill(['statut' => 'rejete'])->save();
+                        $texte->decider('rejete');
                         Notification::make()->title('Bannissement levé')->success()->send();
                     }),
             ]);
