@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -53,6 +54,53 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
             'suspendu_le' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /** @return HasMany<Collection, $this> */
+    public function collections(): HasMany
+    {
+        return $this->hasMany(Collection::class);
+    }
+
+    /** @return HasMany<MarquePage, $this> */
+    public function marquePages(): HasMany
+    {
+        return $this->hasMany(MarquePage::class);
+    }
+
+    /** @return HasMany<Annotation, $this> */
+    public function annotations(): HasMany
+    {
+        return $this->hasMany(Annotation::class);
+    }
+
+    /** @return HasMany<LienCourt, $this> */
+    public function liensCourts(): HasMany
+    {
+        return $this->hasMany(LienCourt::class);
+    }
+
+    /** @return HasMany<Recherche, $this> */
+    public function recherches(): HasMany
+    {
+        return $this->hasMany(Recherche::class);
+    }
+
+    /** @return HasMany<Vote, $this> */
+    public function votes(): HasMany
+    {
+        return $this->hasMany(Vote::class);
+    }
+
+    /** @return HasMany<Signalement, $this> */
+    public function signalements(): HasMany
+    {
+        return $this->hasMany(Signalement::class);
+    }
+
+    public function estSuspendu(): bool
+    {
+        return $this->suspendu_le !== null;
     }
 
     /**

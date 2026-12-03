@@ -26,7 +26,7 @@ class MaCollectionController
     /** M4 : publiques et privées, de la plus récemment modifiée à la plus ancienne. */
     public function index(Request $request): JsonResponse
     {
-        $requete = Collection::query()->with('pages')->where('user_id', $request->user()->id)
+        $requete = $request->user()->collections()->with('pages')
             ->orderByDesc('updated_at')->orderByDesc('id');
 
         return response()->json(Pagination::liste($requete, $request, fn (Collection $c) => Presentation::maCollection($c, $this->filtre, avecPages: false)));
@@ -53,7 +53,7 @@ class MaCollectionController
 
     public function show(Request $request, string $id): JsonResponse
     {
-        return response()->json($this->vue($this->trouver($request, $id)));
+        return response()->json($this->vue($this->trouver($request, $id, 'view')));
     }
 
     public function update(Request $request, string $id): JsonResponse
@@ -82,7 +82,7 @@ class MaCollectionController
 
     public function destroy(Request $request, string $id): Response
     {
-        $collection = $this->trouver($request, $id);
+        $collection = $this->trouver($request, $id, 'delete');
 
         DB::transaction(function () use ($collection) {
             // Les liens courts partent avec elle (clé étrangère) ; les signalements qui la visent aussi.
@@ -186,10 +186,17 @@ class MaCollectionController
         return Presentation::maCollection($collection->refresh()->load('pages'), $this->filtre);
     }
 
-    private function trouver(Request $request, string $id): Collection
+    /**
+     * La ressource du membre connecté, si la Policy l'y autorise. Celle d'un autre membre répond comme
+     * une ressource inconnue (404), pour ne rien laisser deviner.
+     */
+    private function trouver(Request $request, string $id, string $capacite = 'update'): Collection
     {
-        $collection = ctype_digit($id) ? Collection::query()->where('user_id', $request->user()->id)->find($id) : null;
+        $collection = ctype_digit($id) ? Collection::query()->find($id) : null;
+        if ($collection === null || $request->user()->cannot($capacite, $collection)) {
+            throw ErreurApi::introuvable('id');
+        }
 
-        return $collection ?? throw ErreurApi::introuvable('id');
+        return $collection;
     }
 }

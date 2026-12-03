@@ -41,7 +41,7 @@ class SignalementController
 
         // Un membre qui signale deux fois le même contenu reçoit son signalement existant (200).
         if ($membre !== null) {
-            $existant = Signalement::query()->where('user_id', $membre->id)->where('cible_type', $type)->where('cible_id', $id)->first();
+            $existant = $membre->signalements()->where('cible_type', $type)->where('cible_id', $id)->first();
             if ($existant !== null) {
                 return response()->json(Presentation::signalement($existant));
             }
@@ -59,7 +59,7 @@ class SignalementController
 
     public function index(Request $request): JsonResponse
     {
-        $requete = Signalement::query()->where('user_id', $request->user()->id)->orderByDesc('created_at')->orderByDesc('id');
+        $requete = $request->user()->signalements()->orderByDesc('created_at')->orderByDesc('id');
 
         return response()->json(Pagination::liste($requete, $request, fn (Signalement $s) => Presentation::signalement($s)));
     }

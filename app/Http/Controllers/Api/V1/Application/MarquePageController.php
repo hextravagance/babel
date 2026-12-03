@@ -19,7 +19,7 @@ class MarquePageController
     /** M3 : du plus récent au plus ancien, filtrable par bibliothèque ou par livre. */
     public function index(Request $request): JsonResponse
     {
-        $requete = MarquePage::query()->where('user_id', $request->user()->id)->orderByDesc('created_at')->orderByDesc('id');
+        $requete = $request->user()->marquePages()->orderByDesc('created_at')->orderByDesc('id');
 
         $bibliotheque = $request->query('bibliotheque');
         if ($bibliotheque !== null && $bibliotheque !== '') {
@@ -52,7 +52,7 @@ class MarquePageController
         $this->adresses->validerPage($d['adresse']);
         $bibliotheque = $this->adresses->bibliotheque($d['bibliotheque'] ?? null);
 
-        $existe = MarquePage::query()->where('user_id', $request->user()->id)
+        $existe = $request->user()->marquePages()
             ->where('bibliotheque', $bibliotheque)->where('adresse', $d['adresse'])->exists();
         if ($existe) {
             throw ErreurApi::une(409, 'ERR_ALREADY_EXISTS', 'adresse', 'Cette page est déjà dans vos marque-pages.');
@@ -80,15 +80,22 @@ class MarquePageController
 
     public function destroy(Request $request, string $id): Response
     {
-        $this->trouver($request, $id)->delete();
+        $this->trouver($request, $id, 'delete')->delete();
 
         return response()->noContent();
     }
 
-    private function trouver(Request $request, string $id): MarquePage
+    /**
+     * La ressource du membre connecté, si la Policy l'y autorise. Celle d'un autre membre répond comme
+     * une ressource inconnue (404), pour ne rien laisser deviner.
+     */
+    private function trouver(Request $request, string $id, string $capacite = 'update'): MarquePage
     {
-        $marque = ctype_digit($id) ? MarquePage::query()->where('user_id', $request->user()->id)->find($id) : null;
+        $marque = ctype_digit($id) ? MarquePage::query()->find($id) : null;
+        if ($marque === null || $request->user()->cannot($capacite, $marque)) {
+            throw ErreurApi::introuvable('id');
+        }
 
-        return $marque ?? throw ErreurApi::introuvable('id');
+        return $marque;
     }
 }

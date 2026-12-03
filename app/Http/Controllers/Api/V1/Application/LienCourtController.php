@@ -52,11 +52,11 @@ class LienCourtController
             if ($passage !== null) {
                 throw ErreurApi::parametreInvalide('passage', 'Un passage ne va qu\'avec une page.');
             }
-            $collection = Collection::query()->where('id', ctype_digit($d['cible']['id']) ? $d['cible']['id'] : 0)
-                ->where(fn ($q) => $q->where(fn ($p) => $p->where('publique', true)->where('masquee', false))
-                    ->when($membre !== null, fn ($p) => $p->orWhere('user_id', $membre->id)))
-                ->first();
-            if ($collection === null) {
+            // Une collection publique et non masquée, ou l'une des siennes (la Policy en décide)
+            $collection = ctype_digit($d['cible']['id']) ? Collection::query()->find($d['cible']['id']) : null;
+            $visible = $collection !== null
+                && (($collection->publique && ! $collection->masquee) || ($membre !== null && $membre->can('view', $collection)));
+            if (! $visible) {
                 throw ErreurApi::introuvable('id');
             }
             $champs['collection_id'] = $collection->id;
@@ -125,15 +125,16 @@ class LienCourtController
 
     public function index(Request $request): JsonResponse
     {
-        $requete = LienCourt::query()->where('user_id', $request->user()->id)->orderByDesc('created_at')->orderByDesc('id');
+        $requete = $request->user()->liensCourts()->orderByDesc('created_at')->orderByDesc('id');
 
         return response()->json(Pagination::liste($requete, $request, fn (LienCourt $l) => Presentation::lienCourt($l)));
     }
 
     public function destroy(Request $request, string $slug): Response
     {
-        $lien = LienCourt::query()->where('user_id', $request->user()->id)->where('slug', $slug)->first();
-        if ($lien === null) {
+        $lien = LienCourt::query()->where('slug', $slug)->first();
+        // Celui d'un autre membre (ou d'un visiteur) répond comme un lien inconnu (404)
+        if ($lien === null || $request->user()->cannot('delete', $lien)) {
             throw ErreurApi::une(404, 'ERR_NOT_FOUND', 'slug', "Cette ressource n'existe pas ou n'est pas visible.");
         }
 

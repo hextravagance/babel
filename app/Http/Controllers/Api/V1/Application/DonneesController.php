@@ -30,7 +30,7 @@ class DonneesController
         $local = (string) config('bibliotheque.identifiant');
         $date = fn ($d) => Presentation::date($d);
 
-        $collections = Collection::query()->with('pages')->where('user_id', $user->id)->orderBy('id')->get();
+        $collections = $user->collections()->with('pages')->orderBy('id')->get();
         $indices = $collections->pluck('id')->flip()->map(fn ($i) => (int) $i)->all();
 
         $export = [
@@ -38,7 +38,7 @@ class DonneesController
             'exporte_le' => now()->toIso8601String(),
             'bibliotheque' => $local,
             'profil' => ['pseudo' => $user->name, 'email' => $user->email, 'cree_le' => $date($user->created_at)],
-            'marque_pages' => MarquePage::query()->where('user_id', $user->id)->orderBy('id')->get()->map(fn (MarquePage $m) => [
+            'marque_pages' => $user->marquePages()->orderBy('id')->get()->map(fn (MarquePage $m) => [
                 'bibliotheque' => $m->bibliotheque, 'adresse' => $m->adresse, 'titre' => $m->titre, 'cree_le' => $date($m->created_at),
             ])->all(),
             'collections' => $collections->map(fn (Collection $c) => [
@@ -48,15 +48,15 @@ class DonneesController
                 'pages' => $c->pages->map(fn ($p) => ['position' => (int) $p->position, 'bibliotheque' => $p->bibliotheque, 'adresse' => $p->adresse])->all(),
                 'cree_le' => $date($c->created_at),
             ])->all(),
-            'annotations' => Annotation::query()->where('user_id', $user->id)->orderBy('id')->get()->map(fn (Annotation $a) => [
+            'annotations' => $user->annotations()->orderBy('id')->get()->map(fn (Annotation $a) => [
                 'bibliotheque' => $a->bibliotheque, 'adresse' => $a->adresse, 'contenu' => $a->contenu,
                 'est_publique' => $a->est_publique, 'cree_le' => $date($a->created_at), 'maj_le' => $date($a->updated_at),
             ])->all(),
-            'votes' => Vote::query()->where('user_id', $user->id)->orderBy('id')->get()->map(fn (Vote $v) => Presentation::vote($v))->all(),
-            'recherches' => Recherche::query()->where('user_id', $user->id)->orderBy('id')->get()->map(fn (Recherche $r) => [
+            'votes' => $user->votes()->orderBy('id')->get()->map(fn (Vote $v) => Presentation::vote($v))->all(),
+            'recherches' => $user->recherches()->orderBy('id')->get()->map(fn (Recherche $r) => [
                 'texte' => $r->texte, 'mode' => $r->mode, 'portee' => $r->portee, 'cree_le' => $date($r->created_at),
             ])->all(),
-            'liens_courts' => LienCourt::query()->where('user_id', $user->id)->orderBy('id')->get()
+            'liens_courts' => $user->liensCourts()->orderBy('id')->get()
                 // Un lien vers une collection d'un autre membre n'a pas d'indice dans ce fichier : on l'écarte.
                 ->filter(fn (LienCourt $l) => $l->type !== 'collection' || isset($indices[$l->collection_id]))
                 ->map(fn (LienCourt $l) => [
@@ -103,7 +103,7 @@ class DonneesController
 
         DB::transaction(function () use ($fichier, $user, $local, &$compte, &$fusionnes, &$aConvertir) {
             foreach ($fichier['marque_pages'] as $m) {
-                $existant = MarquePage::query()->where('user_id', $user->id)->where('bibliotheque', $m['bibliotheque'])->where('adresse', $m['adresse'])->first();
+                $existant = $user->marquePages()->where('bibliotheque', $m['bibliotheque'])->where('adresse', $m['adresse'])->first();
                 if ($existant !== null) {
                     $fusionnes++; // déjà présent : fusionné au lieu d'être recréé (règle 20)
                     if ($existant->titre === null && $m['titre'] !== null) {
@@ -160,15 +160,15 @@ class DonneesController
     /** M12 : combien d'adresses importées restent à convertir. */
     public function etatImport(Request $request): JsonResponse
     {
-        $id = $request->user()->id;
+        $user = $request->user();
 
-        $reste = MarquePage::query()->where('user_id', $id)->where('a_convertir', true)->count()
-            + Annotation::query()->where('user_id', $id)->where('a_convertir', true)->count()
-            + CollectionPage::query()->where('a_convertir', true)->whereIn('collection_id', Collection::query()->where('user_id', $id)->select('id'))->count();
+        $reste = $user->marquePages()->where('a_convertir', true)->count()
+            + $user->annotations()->where('a_convertir', true)->count()
+            + CollectionPage::query()->where('a_convertir', true)->whereIn('collection_id', $user->collections()->select('id'))->count();
 
         return response()->json([
             'a_convertir' => $reste,
-            'derniere_tentative_le' => Presentation::date(ImportEtat::query()->where('user_id', $id)->first()?->derniere_tentative_le),
+            'derniere_tentative_le' => Presentation::date(ImportEtat::query()->where('user_id', $user->id)->first()?->derniere_tentative_le),
         ]);
     }
 }

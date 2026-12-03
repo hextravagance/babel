@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1\Application;
 
 use App\Models\Annotation;
 use App\Models\Bibliotheque;
-use App\Models\MarquePage;
 use App\Models\Vote;
 use App\Services\Babel\FiltreTextesBannis;
 use App\Services\Babel\PairClient;
@@ -70,11 +69,9 @@ class LectureController
             ->orderByDesc('created_at')->orderByDesc('id')
             ->get();
 
-        $marquePage = $lecteur === null ? null : MarquePage::query()
-            ->where('user_id', $lecteur->id)->where('bibliotheque', $bibliotheque)->where('adresse', $adresse)->first();
+        $marquePage = $lecteur === null ? null : $lecteur->marquePages()->where('bibliotheque', $bibliotheque)->where('adresse', $adresse)->first();
 
-        $vote = $lecteur === null ? null : Vote::query()
-            ->where('user_id', $lecteur->id)->where('bibliotheque', $bibliotheque)->where('adresse', $adresse)->first();
+        $vote = $lecteur === null ? null : $lecteur->votes()->where('bibliotheque', $bibliotheque)->where('adresse', $adresse)->first();
 
         return response()->json([
             'bibliotheque' => $bibliotheque,
@@ -109,14 +106,14 @@ class LectureController
         $this->adresses->validerPage($adresse);
         $bibliotheque = $this->adresses->bibliotheque($request->query('bibliotheque'));
 
-        Vote::query()->where('user_id', $request->user()->id)->where('bibliotheque', $bibliotheque)->where('adresse', $adresse)->delete();
+        $request->user()->votes()->where('bibliotheque', $bibliotheque)->where('adresse', $adresse)->delete();
 
         return $this->etatVote($request, $bibliotheque, $adresse);
     }
 
     private function etatVote(Request $request, string $bibliotheque, string $adresse): JsonResponse
     {
-        $vote = Vote::query()->where('user_id', $request->user()->id)->where('bibliotheque', $bibliotheque)->where('adresse', $adresse)->first();
+        $vote = $request->user()->votes()->where('bibliotheque', $bibliotheque)->where('adresse', $adresse)->first();
 
         return response()->json([
             'bibliotheque' => $bibliotheque,

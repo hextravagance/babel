@@ -23,7 +23,7 @@ class AnnotationController
 
     public function index(Request $request): JsonResponse
     {
-        $requete = Annotation::query()->with('user')->where('user_id', $request->user()->id)->orderByDesc('created_at')->orderByDesc('id');
+        $requete = $request->user()->annotations()->with('user')->orderByDesc('created_at')->orderByDesc('id');
 
         return response()->json(Pagination::liste($requete, $request, fn (Annotation $a) => Presentation::annotation($a, $request->user(), $this->filtre)));
     }
@@ -69,17 +69,24 @@ class AnnotationController
 
     public function destroy(Request $request, string $id): Response
     {
-        $annotation = $this->trouver($request, $id);
+        $annotation = $this->trouver($request, $id, 'delete');
         Signalement::query()->where('cible_type', 'annotation')->where('cible_id', (string) $annotation->id)->delete();
         $annotation->delete();
 
         return response()->noContent();
     }
 
-    private function trouver(Request $request, string $id): Annotation
+    /**
+     * La ressource du membre connecté, si la Policy l'y autorise. Celle d'un autre membre répond comme
+     * une ressource inconnue (404), pour ne rien laisser deviner.
+     */
+    private function trouver(Request $request, string $id, string $capacite = 'update'): Annotation
     {
-        $annotation = ctype_digit($id) ? Annotation::query()->where('user_id', $request->user()->id)->find($id) : null;
+        $annotation = ctype_digit($id) ? Annotation::query()->find($id) : null;
+        if ($annotation === null || $request->user()->cannot($capacite, $annotation)) {
+            throw ErreurApi::introuvable('id');
+        }
 
-        return $annotation ?? throw ErreurApi::introuvable('id');
+        return $annotation;
     }
 }
