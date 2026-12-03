@@ -2,8 +2,11 @@
 
 namespace App\Jobs;
 
+use App\Events\RechercheReseauTerminee;
+use App\Events\ResultatRechercheReseau;
 use App\Exceptions\ErreurApi;
 use App\Models\Bibliotheque;
+use App\Services\Babel\Diffusion;
 use App\Services\Babel\PairClient;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Cache;
@@ -53,24 +56,39 @@ class InterrogerPair
             }
         }
 
-        Cache::lock(self::cle($this->identifiantRecherche).'.verrou', 10)->block(5, function () use ($statut, $adresse, $texte) {
+        $resultat = [
+            'bibliotheque' => $this->pair,
+            'statut' => $statut,
+            'adresse' => $adresse,
+            'texte_normalise' => $texte,
+            'recu_le' => now()->toIso8601String(),
+        ];
+
+        // L'état rangé, ou null si la recherche a expiré entre-temps
+        $etat = Cache::lock(self::cle($this->identifiantRecherche).'.verrou', 10)->block(5, function () use ($resultat) {
             $etat = Cache::get(self::cle($this->identifiantRecherche));
             if (! is_array($etat)) {
-                return;
+                return null;
             }
 
-            $etat['resultats'][] = [
-                'bibliotheque' => $this->pair,
-                'statut' => $statut,
-                'adresse' => $adresse,
-                'texte_normalise' => $texte,
-                'recu_le' => now()->toIso8601String(),
-            ];
+            $etat['resultats'][] = $resultat;
             if (count($etat['resultats']) >= count($etat['interroges'])) {
                 $etat['etat'] = 'terminee';
             }
 
             Cache::put(self::cle($this->identifiantRecherche), $etat, now()->addHour());
+
+            return $etat;
         });
+
+        if (! is_array($etat)) {
+            return;
+        }
+
+        // Temps réel (V15) : le résultat de ce pair, puis le bilan si c'était le dernier.
+        Diffusion::envoyer(new ResultatRechercheReseau($this->identifiantRecherche, $resultat));
+        if ($etat['etat'] === 'terminee') {
+            Diffusion::envoyer(RechercheReseauTerminee::depuis($etat));
+        }
     }
 }

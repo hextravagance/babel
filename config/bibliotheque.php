@@ -70,7 +70,8 @@ return [
     */
     'inscriptions_ouvertes' => (bool) env('BABEL_INSCRIPTIONS_OUVERTES', true),
     'duree_lien_visiteur_jours' => (int) env('BABEL_DUREE_LIEN_VISITEUR_JOURS', 30),
-    'temps_reel' => env('REVERB_APP_KEY') ? [
+    // Publié seulement si les événements partent vraiment vers Reverb (BROADCAST_CONNECTION=reverb).
+    'temps_reel' => env('BROADCAST_CONNECTION') === 'reverb' && env('REVERB_APP_KEY') ? [
         'protocole' => 'pusher',
         'cle' => env('REVERB_APP_KEY'),
         'hote' => env('REVERB_HOST', 'localhost'),
