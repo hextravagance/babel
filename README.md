@@ -138,6 +138,11 @@ Des collections [Bruno](https://www.usebruno.com) sont dans `bruno/` (porte rés
 
 Les réglages enregistrés ici l'emportent sur `.env`.
 
+Le tableau de bord montre les statistiques (A11, `app/Services/Babel/Statistiques.php`) : comptes,
+membres actifs (qui se sont servis de leur compte en 30 jours), pages lues et recherches du jour avec
+la courbe des 30 derniers jours (compteurs `activite_jour`), signalements à traiter, et les pages les
+plus partagées (liens courts visibles et collections publiques).
+
 ## Limites connues
 
 - **Pas de temps réel** (Reverb n'est pas installé) : `GET /api/v1/app/infos` renvoie
