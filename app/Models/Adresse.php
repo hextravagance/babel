@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
 
 /**
@@ -66,6 +67,18 @@ class Adresse extends Model
     public function texteBanni(): BelongsTo
     {
         return $this->belongsTo(TexteBanni::class);
+    }
+
+    /** @return HasMany<LienCourt, $this> */
+    public function liensCourts(): HasMany
+    {
+        return $this->hasMany(LienCourt::class);
+    }
+
+    /** @return HasMany<CollectionPage, $this> */
+    public function collectionPages(): HasMany
+    {
+        return $this->hasMany(CollectionPage::class);
     }
 
     /** L'adresse écrite sous sa forme valide, la seule (F5) : `<hexagone>-w<mur>-s<étagère>-v<volume>[:<page>]`. */
