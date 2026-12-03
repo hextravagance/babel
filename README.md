@@ -134,6 +134,7 @@ Des collections [Bruno](https://www.usebruno.com) sont dans `bruno/` (porte rés
 | Comptes (A2) | Suspendre un membre (il ne se connecte plus, ses sessions sont fermées) ou le rétablir |
 | Signalements (A4) | Masquer le contenu signalé (annotation, collection, lien court), le rétablir, ou rejeter le signalement |
 | Textes bannis (A6, A7) | Bannir un texte (normalisé, publié au réseau), le lever ; relever les textes bannis des pairs, puis décider de les appliquer |
+| Réseau (A9) | Les pairs connus : état, échecs de suite, dernier contact, empreinte de la clé (et date de son changement), adresses retenues ; sonder un pair (`GET /identite`), relire l'annuaire. Un widget résume le réseau sur le tableau de bord |
 | Réglages (A8) | Nom, description, adresse de l'application web, inscriptions ouvertes ou fermées, durée des liens courts des visiteurs |
 
 Les réglages enregistrés ici l'emportent sur `.env`.

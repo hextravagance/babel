@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Une bibliothèque du réseau. La nôtre est une ligne comme les autres, avec `est_locale` (règle 5) :
@@ -34,6 +35,18 @@ class Bibliotheque extends Model
     protected function casts(): array
     {
         return ['est_locale' => 'boolean', 'dernier_contact_le' => 'datetime', 'cle_changee_le' => 'datetime'];
+    }
+
+    /** @return HasMany<Adresse, $this> */
+    public function adresses(): HasMany
+    {
+        return $this->hasMany(Adresse::class);
+    }
+
+    /** La clé du pair a changé depuis qu'on le connaît : ses adresses enregistrées ne désignent plus les mêmes textes. */
+    public function cleAChange(): bool
+    {
+        return $this->cle_changee_le !== null;
     }
 
     /**
