@@ -109,6 +109,10 @@ La CI GitHub lance `composer ci:check` à chaque push.
 - **`ReseauTest`** compare les textes et les adresses aux exemples du contrat (clé de test A).
 - **`tests/Unit/ValideurTest.php`** confronte F5 `valider` au moteur sur des cas limites et sur
   3 000 adresses tirées au hasard.
+- **`tests/Unit/HasardTest.php`** tire 10 000 pages au hasard (F7) : murs, étagères, volumes et
+  pages à parts égales (khi-deux), nom d'hexagone de 3 004 caractères environ 79 % du temps, de
+  3 003 environ 20 %, plus court moins de 1 % (calcul exact : 79,02 %, 20,40 %, 0,58 %). Les seuils
+  ne laissent qu'une fausse alerte sur un million. Environ 8 secondes ; `--exclude-group=statistique` les saute.
 - Les autres tests couvrent la porte application, l'annuaire, la connexion GitHub et le front.
 
 Des collections [Bruno](https://www.usebruno.com) sont dans `bruno/` (porte réseau et porte application).
@@ -120,7 +124,7 @@ Des collections [Bruno](https://www.usebruno.com) sont dans `bruno/` (porte rés
 | F1 lire, F2 chercher, F8 empreinte | le moteur (`Babel\Moteur\Moteur`), injecté |
 | F3 normaliser | `app/Services/Babel/Normalisateur.php` |
 | F5 valider | `app/Support/Babel/Valideur.php` |
-| F7 tirer au hasard | `LectureController::hasard` (3 200 symboles au hasard, puis `chercher` en mode page) |
+| F7 tirer au hasard | `app/Services/Babel/Hasard.php` (3 200 symboles au hasard, puis `chercher` en mode page) ; `php artisan babel:hasard` tire 10 000 pages et montre leur répartition |
 | Modèle de données (MLD du livrable 3) | `database/migrations/2026_12_02_13*` et `14*`, `app/Models/` : chaque page désignée passe par `Adresse` (une ligne par adresse et par bibliothèque, la nôtre comprise) |
 | Marquage des textes bannis (règle 18) | `app/Services/Babel/MarquageTextesBannis.php`, commande `babel:marquer` |
 | Statistiques du jour (règle 21) | `ActiviteJour::compter()`, appelé à chaque page lue et à chaque recherche |
