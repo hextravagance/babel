@@ -6,6 +6,7 @@ use App\Exceptions\ErreurApi;
 use App\Models\User;
 use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;
+use App\Support\Babel\Reglages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,7 +17,7 @@ class AuthController
     /** V19 : crée un compte et ouvre une session. */
     public function inscription(Request $request): JsonResponse
     {
-        if (! config('bibliotheque.inscriptions_ouvertes')) {
+        if (! Reglages::inscriptionsOuvertes()) {
             throw ErreurApi::une(403, 'ERR_REGISTRATION_CLOSED', null, 'Les inscriptions sont fermées.');
         }
 

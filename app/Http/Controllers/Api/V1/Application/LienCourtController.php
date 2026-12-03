@@ -14,6 +14,7 @@ use App\Services\Babel\PairClient;
 use App\Support\Babel\Adresses;
 use App\Support\Babel\Entree;
 use App\Support\Babel\Presentation;
+use App\Support\Babel\Reglages;
 use Babel\Moteur\Moteur;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -151,7 +152,7 @@ class LienCourtController
      */
     private function expiration(array $d, bool $membre): ?CarbonImmutable
     {
-        $maximum = now()->addDays(max(1, (int) config('bibliotheque.duree_lien_visiteur_jours')));
+        $maximum = now()->addDays(Reglages::dureeLienVisiteurJours());
         $demande = ($d['expire_le'] ?? null) === null ? null : CarbonImmutable::parse($d['expire_le']);
 
         if ($demande !== null && $demande->isPast()) {

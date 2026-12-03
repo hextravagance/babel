@@ -23,11 +23,19 @@ final class PairClient
 
     /**
      * @param  array<string, mixed>  $query
+     * @param  string|null  $jeton  le jeton réseau, pour la seule route qui l'exige (GET /textes-bannis)
      * @return array<mixed> le JSON décodé de la réponse 2xx
      */
-    public function get(Bibliotheque $pair, string $chemin, array $query = []): array
+    public function get(Bibliotheque $pair, string $chemin, array $query = [], ?string $jeton = null): array
     {
-        return $this->appeler($pair, fn () => $this->requete($pair)->get($this->url($pair, $chemin), $query));
+        return $this->appeler($pair, function () use ($pair, $chemin, $query, $jeton) {
+            $requete = $this->requete($pair);
+            if ($jeton !== null) {
+                $requete = $requete->withToken($jeton);
+            }
+
+            return $requete->get($this->url($pair, $chemin), $query);
+        });
     }
 
     /**
