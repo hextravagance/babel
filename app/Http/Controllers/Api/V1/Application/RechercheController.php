@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1\Application;
 
+use App\Events\RechercheReseauTerminee;
 use App\Exceptions\ErreurApi;
 use App\Jobs\InterrogerPair;
 use App\Models\Bibliotheque;
 use App\Models\Recherche;
+use App\Services\Babel\Diffusion;
 use App\Services\Babel\Recherches;
 use App\Support\Babel\Entree;
 use Illuminate\Http\JsonResponse;
@@ -64,6 +66,10 @@ class RechercheController
 
         foreach ($interroges as $pair) {
             InterrogerPair::dispatch($identifiant, $pair, $resultat['texte_normalise'], $resultat['mode'])->afterResponse();
+        }
+        if ($interroges === []) {
+            // Aucun pair à interroger : le bilan part tout de suite à l'application déjà abonnée.
+            Diffusion::envoyer(RechercheReseauTerminee::depuis($etat));
         }
 
         return response()->json([

@@ -71,7 +71,17 @@ php artisan serve                 # le serveur, sur http://localhost:8000
 ngrok http 127.0.0.1:8000         # l'adresse publique (à mettre dans BABEL_URL_PUBLIQUE)
 php artisan babel:annoncer        # s'annoncer à l'annuaire et relire la liste des pairs
 php artisan schedule:work         # relance l'annonce et la vérification des adresses toutes les 5 minutes
+php artisan reverb:start          # le temps réel (facultatif), sur le port 8080
 ```
+
+### Temps réel (Laravel Reverb)
+
+Pendant une recherche sur tout le réseau (V15), chaque résultat de pair est poussé à l'application
+web dès qu'il arrive, sur le canal public `recherche-reseau.{identifiant}` : événement `resultat`
+pour chaque pair, puis `terminee` avec le bilan (`app/Events/`). Pour l'activer, dans `.env` :
+`BROADCAST_CONNECTION=reverb` et les variables `REVERB_*` (une clé et un secret au hasard), puis
+`php artisan reverb:start`. `GET /api/v1/app/infos` publie alors `temps_reel` (hôte, port, clé
+publique) ; sans Reverb il vaut `null`.
 
 `php artisan babel:marquer` relit chez leur pair les adresses enregistrées pas encore vérifiées
 contre les textes bannis appliqués (règle 18 du cahier des charges). Le planificateur la lance seul.
@@ -140,8 +150,8 @@ Les réglages enregistrés ici l'emportent sur `.env`.
 
 ## Limites connues
 
-- **Pas de temps réel** (Reverb n'est pas installé) : `GET /api/v1/app/infos` renvoie
-  `temps_reel: null`, et l'application web suit une recherche réseau en interrogeant
-  `GET /api/v1/app/recherches-reseau/{identifiant}`, comme le prévoit le contrat.
+- Le temps réel ne marche que si `php artisan reverb:start` tourne et que le navigateur atteint
+  `REVERB_HOST:REVERB_PORT`. Sinon la recherche réseau aboutit quand même (l'envoi raté est
+  seulement journalisé) et l'application web lit l'état sur `GET /api/v1/app/recherches-reseau/{identifiant}`.
 - La connexion GitHub et `GET /api/user` (session du site) viennent du tuto OAuth et sont hors du
   contrat Babel.
