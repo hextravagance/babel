@@ -8,6 +8,7 @@ use App\Models\Annotation;
 use App\Models\Bibliotheque;
 use App\Models\Vote;
 use App\Services\Babel\FiltreTextesBannis;
+use App\Services\Babel\Hasard;
 use App\Services\Babel\PairClient;
 use App\Support\Babel\Adresses;
 use App\Support\Babel\Entree;
@@ -26,18 +27,12 @@ class LectureController
         private readonly FiltreTextesBannis $filtre,
     ) {}
 
-    /** F7, V9 : une page au hasard, chaque page ayant la même chance. */
-    public function hasard(): JsonResponse
+    /** F7, V9 : une page au hasard, chaque page ayant la même chance (voir Hasard). */
+    public function hasard(Hasard $hasard): JsonResponse
     {
-        $alphabet = Moteur::ALPHABET;
-        $texte = '';
-        for ($i = 0; $i < Moteur::LONGUEUR_PAGE; $i++) {
-            $texte .= $alphabet[random_int(0, strlen($alphabet) - 1)];
-        }
-
         return response()->json([
             'bibliotheque' => $this->adresses->locale(),
-            'adresse' => $this->moteur->chercher($texte, 'page'),
+            'adresse' => $hasard->tirer(),
         ]);
     }
 
