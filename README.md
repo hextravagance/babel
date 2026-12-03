@@ -83,6 +83,33 @@ Utilisez `127.0.0.1:8000` avec ngrok : `artisan serve` n'écoute qu'en IPv4. L'a
 sur la même machine que le serveur : seul le proxy local (`127.0.0.1`, `::1`) est cru sur
 `X-Forwarded-For`, pour que la limite de débit s'applique au vrai appelant sans qu'on puisse inventer son adresse.
 
+## Le front Angular (`front/`)
+
+Le site des lecteurs est une application Angular (standalone, signaux, sans zone.js) qui ne parle
+qu'à la porte application `/api/v1/app` du contrat.
+
+```bash
+php artisan serve                 # l'API, sur http://127.0.0.1:8000
+npm --prefix front install        # une fois
+npm --prefix front start          # le front, sur http://localhost:4200
+npm --prefix front run build      # la version de production, dans front/dist/front
+```
+
+En développement, `front/proxy.conf.json` renvoie `/api` vers `127.0.0.1:8000` : pas de CORS à
+régler. Le jeton Sanctum du membre est gardé dans le `localStorage` et envoyé en `Bearer`.
+
+| Écran | Route | Fonctions |
+| --- | --- | --- |
+| Accueil | `/` | page au hasard (F7), recherche rapide, pages populaires |
+| Chercher | `/recherche` | exact, bruit, page (F2), ici ou sur tout le réseau |
+| Lecteur | `/page/:adresse` | 80 colonnes, passage surligné (F4), voisines au clavier (F6), votes, marque-pages, collections, annotations, lien court |
+| Lien court | `/l/:slug` | ouvre la page ou la collection désignée |
+| Réseau | `/reseau`, `/bibliotheques/:id` | pairs connus, leurs collections publiques |
+| Mon espace | `/moi` | marque-pages, collections, annotations, historique, liens courts |
+
+La recherche réseau suit les résultats en temps réel par Reverb (`temps_reel` de `/app/infos`) et
+repasse en interrogation toutes les 500 ms si le canal ne répond pas.
+
 ## Tests et qualité
 
 ```bash
