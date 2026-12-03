@@ -115,14 +115,27 @@ Des collections [Bruno](https://www.usebruno.com) sont dans `bruno/` (porte rés
 | Recherche réseau (une tâche par pair, après la réponse) | `app/Jobs/InterrogerPair.php` |
 | Textes bannis | `app/Services/Babel/FiltreTextesBannis.php` |
 | Annuaire | `app/Services/Babel/Annuaire.php`, commande `babel:annoncer` |
+| Propriété des ressources du membre | `app/Policies/` (la ressource d'un autre répond 404) |
+| Back-office | `app/Filament/`, `app/Services/Babel/Moderation.php`, `ReleveTextesBannis.php` |
 | Import / export (`babel-export/v1`) | `DonneesController`, `ValidationImport`, `ConvertirAdresses` |
+
+## Back-office
+
+`/admin` (Filament), réservé à l'administrateur (`admin@cineclub.test` après le seeder) :
+
+| Écran | Ce qu'on y fait |
+| --- | --- |
+| Comptes (A2) | Suspendre un membre (il ne se connecte plus, ses sessions sont fermées) ou le rétablir |
+| Signalements (A4) | Masquer le contenu signalé (annotation, collection, lien court), le rétablir, ou rejeter le signalement |
+| Textes bannis (A6, A7) | Bannir un texte (normalisé, publié au réseau), le lever ; relever les textes bannis des pairs, puis décider de les appliquer |
+| Réglages (A8) | Nom, description, adresse de l'application web, inscriptions ouvertes ou fermées, durée des liens courts des visiteurs |
+
+Les réglages enregistrés ici l'emportent sur `.env`.
 
 ## Limites connues
 
 - **Pas de temps réel** (Reverb n'est pas installé) : `GET /api/v1/app/infos` renvoie
   `temps_reel: null`, et l'application web suit une recherche réseau en interrogeant
   `GET /api/v1/app/recherches-reseau/{identifiant}`, comme le prévoit le contrat.
-- **Back-office** : le panneau Filament (`/admin`, réservé à l'administrateur) n'a pas encore
-  d'écrans Babel (comptes, signalements, textes bannis, réglages).
 - La connexion GitHub et `GET /api/user` (session du site) viennent du tuto OAuth et sont hors du
   contrat Babel.
