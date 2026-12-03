@@ -131,7 +131,7 @@ Des collections [Bruno](https://www.usebruno.com) sont dans `bruno/` (porte rés
 
 | Écran | Ce qu'on y fait |
 | --- | --- |
-| Comptes (A2) | Suspendre un membre (il ne se connecte plus, ses sessions sont fermées) ou le rétablir |
+| Comptes (A2, A3) | Suspendre un membre (il ne se connecte plus, ses sessions sont fermées), le rétablir, ou supprimer son compte (ses données partent avec lui, ses signalements restent sans auteur). Promouvoir un membre administrateur, ou retirer ses droits à un autre administrateur (jamais à soi-même ni au dernier) |
 | Signalements (A4) | Masquer le contenu signalé (annotation, collection, lien court), le rétablir, ou rejeter le signalement |
 | Textes bannis (A6, A7) | Bannir un texte (normalisé, publié au réseau), le lever ; relever les textes bannis des pairs, puis décider de les appliquer |
 | Réglages (A8) | Nom, description, adresse de l'application web, inscriptions ouvertes ou fermées, durée des liens courts des visiteurs |

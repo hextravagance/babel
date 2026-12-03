@@ -6,15 +6,23 @@ use App\Filament\Resources\Comptes\Pages\ManageComptes;
 use App\Models\User;
 use App\Services\Babel\Moderation;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
+use RuntimeException;
 
-/** A2 : les comptes des membres ; l'administrateur suspend ou rétablit un compte. */
+/**
+ * A2 : les comptes des membres ; l'administrateur suspend, rétablit ou supprime un compte.
+ * A3 : il promeut un membre administrateur pour partager la modération (et peut le rétrograder).
+ */
 class CompteResource extends Resource
 {
     protected static ?string $model = User::class;
@@ -39,14 +47,17 @@ class CompteResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('name')->label('Pseudo')->searchable(),
+                TextColumn::make('name')->label('Pseudo')->searchable()
+                    ->description(fn (User $user): ?string => $user->is(Auth::user()) ? 'vous' : null),
                 TextColumn::make('email')->label('Email')->searchable(),
-                TextColumn::make('role')->label('Rôle')->badge()
-                    ->state(fn (User $user): string => $user->isAdmin() ? 'admin' : 'membre'),
+                TextColumn::make('role')->label('Rôle')->badge()->sortable()
+                    ->formatStateUsing(fn (string $state): string => $state === 'admin' ? 'Administrateur' : 'Membre')
+                    ->color(fn (string $state): string => $state === 'admin' ? 'primary' : 'gray'),
                 TextColumn::make('suspendu_le')->label('Suspendu le')->dateTime('d/m/Y H:i')->placeholder('—')->sortable(),
                 TextColumn::make('created_at')->label('Inscrit le')->dateTime('d/m/Y')->sortable(),
             ])
             ->filters([
+                SelectFilter::make('role')->label('Rôle')->options(['admin' => 'Administrateur', 'membre' => 'Membre']),
                 TernaryFilter::make('suspendu_le')->label('Suspendu')->nullable(),
             ])
             ->recordActions([
@@ -70,7 +81,57 @@ class CompteResource extends Resource
                         app(Moderation::class)->retablirCompte($user);
                         Notification::make()->title('Compte rétabli')->success()->send();
                     }),
+                ActionGroup::make([
+                    Action::make('promouvoir')
+                        ->label('Promouvoir administrateur')
+                        ->icon(Heroicon::OutlinedShieldCheck)
+                        ->color('primary')
+                        ->requiresConfirmation()
+                        ->modalDescription('Ce membre aura accès à tout le back-office : comptes, signalements, textes bannis, réglages.')
+                        ->visible(fn (User $user): bool => ! $user->isAdmin() && ! $user->estSuspendu())
+                        ->action(self::decision(fn (Moderation $m, User $user) => $m->promouvoir($user), 'Membre promu administrateur')),
+                    Action::make('retrograder')
+                        ->label('Retirer les droits d\'administration')
+                        ->icon(Heroicon::OutlinedShieldExclamation)
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->modalDescription('Il redevient simple membre et perd l\'accès au back-office.')
+                        ->visible(fn (User $user): bool => $user->isAdmin() && ! $user->is(Auth::user()))
+                        ->action(self::decision(fn (Moderation $m, User $user, User $admin) => $m->retrograder($user, $admin), 'Droits d\'administration retirés')),
+                    Action::make('supprimer')
+                        ->label('Supprimer le compte')
+                        ->icon(Heroicon::OutlinedTrash)
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalHeading('Supprimer ce compte ?')
+                        ->modalDescription('Ses marque-pages, collections, annotations, votes et liens courts sont supprimés avec lui. Ses signalements restent, sans auteur. C\'est définitif.')
+                        ->visible(fn (User $user): bool => ! $user->isAdmin())
+                        ->action(self::decision(fn (Moderation $m, User $user, User $admin) => $m->supprimer($user, $admin), 'Compte supprimé')),
+                ]),
             ]);
+    }
+
+    /**
+     * Une décision de l'administrateur connecté : si la règle la refuse, il voit pourquoi.
+     *
+     * @param  Closure(Moderation, User, User): void  $decision
+     */
+    private static function decision(Closure $decision, string $succes): Closure
+    {
+        return function (User $record) use ($decision, $succes): void {
+            $admin = Auth::user();
+            abort_unless($admin instanceof User, 403);
+
+            try {
+                $decision(app(Moderation::class), $record, $admin);
+            } catch (RuntimeException $e) {
+                Notification::make()->title('Impossible')->body($e->getMessage())->danger()->send();
+
+                return;
+            }
+
+            Notification::make()->title($succes)->success()->send();
+        };
     }
 
     public static function getPages(): array
