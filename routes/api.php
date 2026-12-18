@@ -57,7 +57,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:reseau')->group(funct
 | Contrat d'API Babel : la porte application, /api/v1/app
 |--------------------------------------------------------------------------
 |
-| Ce que l'application web Angular appelle. Le visiteur n'a pas de jeton ; le membre envoie
+| Ce que l'application web appelle. Le visiteur n'a pas de jeton ; le membre envoie
 | `Authorization: Bearer …` (jeton Sanctum obtenu à la connexion). Une route « membre » répond
 | 401 sans jeton valide. `/app/hasard` est déclaré avant les routes `{adresse}`.
 |

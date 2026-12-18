@@ -3,14 +3,14 @@ openapi: 3.1.0
 info:
   title: Bibliothèque de Babel, contrat d'API
   version: 1.1.0
-  summary: Le contrat commun des 10 bibliothèques, pour le réseau et pour l'application web Angular.
+  summary: Le contrat commun des 10 bibliothèques, pour le réseau et pour l'application web.
   description: |
     Ce document est **le contrat d'API commun** des 10 bibliothèques. Il décrit les deux
     portes de votre serveur qui parlent JSON :
 
     - **la porte réseau** (`/api/v1/…`) : ce que les autres bibliothèques, la plateforme
       et le testeur de conformité appellent chez vous ;
-    - **la porte application** (`/api/v1/app/…`) : ce que votre application web Angular
+    - **la porte application** (`/api/v1/app/…`) : ce que votre application web
       appelle pour tout le reste (comptes, lecture, recherche, liens courts,
       marque-pages, collections, annotations, signalements, export).
 
@@ -18,7 +18,7 @@ info:
     servie par le serveur lui-même (livrable 4, choix 9) : elle n'est pas dans ce contrat.
 
     Les deux portes sont communes aux 10 bibliothèques : n'importe quelle application
-    Angular écrite contre ce contrat fonctionne avec n'importe quel serveur qui le
+    web écrite contre ce contrat fonctionne avec n'importe quel serveur qui le
     respecte. Une réponse qui s'en écarte, même d'un nom de champ, compte comme un échec.
 
     Il découle du cahier des charges final (livrables 1 à 4) et du moteur
@@ -167,7 +167,7 @@ info:
       Traduisez ses erreurs en `ERR_INVALID_PARAMETER`, une par champ.
     - **Sanctum** : utilisez les jetons d'API (`createToken()`), pas les cookies de
       session. Le jeton part dans `Authorization: Bearer …` à chaque appel.
-    - **CORS** : l'application Angular (`localhost:4200`) n'a pas la même origine que le
+    - **CORS** : l'application web (`localhost:4200`) n'a pas la même origine que le
       serveur (`localhost:8000`). Autorisez-la dans `config/cors.php` pour `api/*`.
     - **Erreurs non prévues** : une route inconnue ou une exception doit aussi répondre
       en JSON (`Accept: application/json`, ou `shouldRenderJsonWhen` dans
@@ -266,7 +266,7 @@ tags:
 x-tagGroups:
   - name: Porte réseau (entre bibliothèques)
     tags: [Identité, Pages, Découverte, Modération]
-  - name: Porte application (application web Angular)
+  - name: Porte application (application web)
     tags: [Bibliothèque et réseau, Comptes, Lecture, Recherche, Liens courts, Marque-pages, Collections, Annotations, Signalements, Historique et données]
   - name: Formats communs
     tags: [Temps réel, Fichier d'export]
@@ -955,7 +955,7 @@ paths:
         collections, annotations, votes, recherches et liens courts. Ses signalements
         restent, sans auteur. Toutes ses sessions sont fermées.
 
-        Demande le mot de passe dans le corps de la requête, par sécurité. Avec Angular :
+        Demande le mot de passe dans le corps de la requête, par sécurité. Avec `HttpClient` :
         `http.delete(url, { body: { mot_de_passe } })`.
       security:
         - jetonMembre: []
@@ -2975,7 +2975,7 @@ components:
         temps_reel:
           description: |
             Les paramètres de connexion au serveur temps réel (protocole Pusher : Laravel
-            Reverb côté serveur, Laravel Echo et `pusher-js` côté Angular). `null` si la
+            Reverb côté serveur, Laravel Echo et `pusher-js` côté application web). `null` si la
             bibliothèque n'a pas de temps réel : l'application web interroge alors
             `GET /app/recherches-reseau/{identifiant}`.
           oneOf:
